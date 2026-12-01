@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NSTU Foodies | Discover Your Campus Food</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#fffaf7;color:#292536}
+header{background:white;padding:13px 6%;display:flex;align-items:center;gap:12px;border-bottom:1px solid #eee}
+.logo{font-size:28px}
+.university{font-size:12px;font-weight:bold;color:#555}
+nav{padding:18px 6%;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:26px;font-weight:900;color:#e83e75}
+.tagline{font-size:12px;color:#777;margin-top:4px}
+.hero{margin:10px 5%;padding:45px 25px;border-radius:24px;background:linear-gradient(120deg,#e83e75,#ff8a35);color:white;text-align:center}
+.hero h1{font-size:clamp(27px,5vw,43px);margin-bottom:12px}
+.hero p{margin-bottom:22px}
+.search{max-width:550px;margin:auto;display:flex;background:white;padding:7px;border-radius:14px}
+.search input{flex:1;min-width:0;border:0;outline:0;padding:12px;font-size:15px}
+.search button{border:0;background:#7046c7;color:white;padding:12px 20px;border-radius:10px}
+section{padding:30px 6%}
+.section-title{font-size:23px;margin-bottom:20px}
+.food-grid,.shop-grid,.category-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.food-card,.shop-card{background:white;border-radius:17px;overflow:hidden;box-shadow:0 4px 18px #0000000c}
+.food-art{height:125px;display:grid;place-items:center;font-size:60px}
+.food-info{padding:15px}
+.food-info p,.shop-info p{font-size:13px;color:#777;margin-top:7px}
+.price{color:#e83e75;font-weight:bold;margin-top:9px}
+.meal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.meal{border:0;border-radius:18px;padding:20px 10px;text-align:center;cursor:pointer;transition:.2s}
+.meal:hover{transform:translateY(-5px)}
+.meal .emoji{font-size:38px}
+.meal h3{margin:9px 0 4px}
+.meal p{font-size:12px}
+.breakfast{background:#fff0c9;color:#925414}
+.lunch{background:#ffe0cf;color:#ad4b22}
+.dinner{background:#e9dfff;color:#603ba5}
+.category-grid{grid-template-columns:repeat(4,1fr)}
+.category{background:white;padding:20px 8px;text-align:center;border-radius:15px;font-size:14px}
+.category span{display:block;font-size:30px;margin-bottom:8px}
+.shop-art{height:120px;display:grid;place-items:center;font-size:55px}
+.shop-info{padding:14px}
+.view{display:inline-block;margin-top:12px;background:#e83e75;color:white;padding:9px 14px;border-radius:9px;font-size:12px}
+footer{text-align:center;background:#292536;color:white;padding:25px;font-size:13px;margin-top:30px}
+@media(max-width:600px){
+.food-grid,.shop-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+.meal-grid{gap:8px}
+.meal{padding:15px 5px}
+.meal .emoji{font-size:30px}
+.meal h3{font-size:14px}
+.category-grid{grid-template-columns:repeat(2,1fr)}
+.hero{padding:35px 15px}
+.section-title{font-size:20px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">🎓</div>
+<div class="university">NOAKHALI SCIENCE AND TECHNOLOGY UNIVERSITY</div>
+</header>
+
+<nav>
+<div>
+<div class="brand">🍔 NSTU Foodies</div>
+<div class="tagline">Discover Your Campus Food.</div>
+</div>
+<div>🍽️</div>
+</nav>
+
+<div class="hero">
+<h1>Find Your Favourite Food!</h1>
+<p>Discover delicious food around your campus.</p>
+<div class="search">
+<input id="search" placeholder="খাবার বা দোকানের নাম লিখুন...">
+<button onclick="searchFood()">Search</button>
+</div>
+</div>
+
+<section>
+<h2 class="section-title">🔥 Today's Top 3 Foods</h2>
+<div class="food-grid">
+<div class="food-card">
+<div class="food-art" style="background:#ffe6d5">🍛</div>
+<div class="food-info"><b>Chicken Biryani</b><p>Student's Choice</p><div class="price">৳১৩০</div></div>
+</div>
+<div class="food-card">
+<div class="food-art" style="background:#fff0c9">🍚</div>
+<div class="food-info"><b>Beef Tehari</b><p>Student's Choice</p><div class="price">৳১২০</div></div>
+</div>
+<div class="food-card">
+<div class="food-art" style="background:#e9dfff">🍜</div>
+<div class="food-info"><b>Chicken Noodles</b><p>Editor's Pick</p><div class="price">৳১০০</div></div>
+</div>
+</div>
+</section>
+
+<section style="background:#fff1e8">
+<h2 class="section-title">🍽️ Explore Menu</h2>
+<div class="meal-grid">
+<button class="meal breakfast" onclick="showMeal('সকালের খাবার')">
+<div class="emoji">🌅</div><h3>সকাল</h3><p>Breakfast →</p>
+</button>
+<button class="meal lunch" onclick="showMeal('দুপুরের খাবার')">
+<div class="emoji">☀️</div><h3>দুপুর</h3><p>Lunch →</p>
+</button>
+<button class="meal dinner" onclick="showMeal('রাতের খাবার')">
+<div class="emoji">🌙</div><h3>রাত</h3><p>Dinner →</p>
+</button>
+</div>
+</section>
+
+<section>
+<h2 class="section-title">🍕 Explore Categories</h2>
+<div class="category-grid">
+<div class="category"><span>🍚</span>ভাত ও বিরিয়ানি</div>
+<div class="category"><span>🍔</span>বার্গার</div>
+<div class="category"><span>🍕</span>পিজ্জা</div>
+<div class="category"><span>🍜</span>নুডলস</div>
+<div class="category"><span>🍗</span>চিকেন</div>
+<div class="category"><span>🥪</span>স্ন্যাকস</div>
+<div class="category"><span>🥤</span>পানীয়</div>
+<div class="category"><span>🍰</span>ডেজার্ট</div>
+</div>
+</section>
+
+<section style="background:#e9f7ef">
+<h2 class="section-title">🏪 Explore Shops</h2>
+<div class="shop-grid">
+<div class="shop-card">
+<div class="shop-art" style="background:#d9f0e2">🏪</div>
+<div class="shop-info"><b>Hall Food Corner</b><p>Hall Area</p><span class="view">View Menu →</span></div>
+</div>
+<div class="shop-card">
+<div class="shop-art" style="background:#fff0d5">🍴</div>
+<div class="shop-info"><b>Campus Restaurant</b><p>Campus Area</p><span class="view">View Menu →</span></div>
+</div>
+<div class="shop-card">
+<div class="shop-art" style="background:#e9dfff">🥘</div>
+<div class="shop-info"><b>Pocket Gate Food</b><p>Pocket Gate</p><span class="view">View Menu →</span></div>
+</div>
+</div>
+</section>
+
+<footer>
+<h3>🍔 NSTU Foodies</h3>
+<p style="margin-top:8px">Discover Your Campus Food.</p>
+<p style="margin-top:12px">An independent student-oriented food discovery platform.</p>
+</footer>
+
+<script>
+function showMeal(meal){
+alert(meal+" এর মেনু শিগগিরই যুক্ত হবে!");
+}
+function searchFood(){
+const value=document.getElementById('search').value.trim();
+if(value) alert('"'+value+'" খোঁজার সুবিধা ডেটাবেস যুক্ত হলে চালু হবে।');
+}
+</script>
+</body>
+</html>
