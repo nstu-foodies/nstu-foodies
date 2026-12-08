@@ -3,53 +3,78 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Card Smart Entry</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f1f7f3;font-family:Arial,"Noto Sans Bengali",sans-serif;color:#183b2a}
-header{background:#087b45;color:white;padding:22px 15px;text-align:center}
-header h2{margin:0 0 6px;font-size:23px}
+body{margin:0;background:#f1f7f3;color:#183b2a;font-family:Arial,"Noto Sans Bengali",sans-serif}
+header{background:#087b45;color:white;text-align:center;padding:20px 12px}
+header h2{margin:0 0 6px}
 header p{margin:0;font-size:13px}
-.container{max-width:650px;margin:18px auto;padding:0 12px}
-.card{background:white;padding:18px;border-radius:14px;margin-bottom:15px;box-shadow:0 2px 10px #0000000d}
-h3{margin:0 0 14px;color:#087b45;font-size:18px}
-label{display:block;font-weight:bold;margin:13px 0 6px;font-size:14px}
-input,textarea{width:100%;padding:12px;border:1px solid #cbd8cf;border-radius:8px;font-size:16px;background:#fff}
-input:focus,textarea:focus{outline:2px solid #a6d9ba;border-color:#087b45}
-button{border:0;border-radius:9px;padding:12px 15px;font-size:15px;font-weight:bold;cursor:pointer}
-.primary{background:#087b45;color:white;width:100%;margin-top:12px}
-.secondary{background:#e4f3e9;color:#087b45;margin-top:9px}
-.warning{background:#fff5dc;color:#77530b;padding:11px;border-radius:8px;font-size:13px;line-height:1.6}
-.status{font-size:14px;margin-top:12px;color:#087b45;line-height:1.6}
-.preview{width:100%;max-height:300px;object-fit:contain;margin-top:12px;border-radius:8px;background:#f3f3f3}
-.small{font-size:12px;color:#64756a;line-height:1.6}
+.container{max-width:680px;margin:16px auto;padding:0 12px}
+.card{background:white;border-radius:13px;padding:16px;margin-bottom:14px;box-shadow:0 2px 9px #0001}
+h3{font-size:17px;color:#087b45;margin:0 0 13px}
+label{display:block;font-size:14px;font-weight:bold;margin:12px 0 6px}
+input,textarea{width:100%;padding:12px;border:1px solid #cbd8cf;border-radius:8px;font-size:16px}
+button{border:0;border-radius:8px;padding:12px;font-size:15px;font-weight:bold;cursor:pointer}
+.primary{background:#087b45;color:white;width:100%;margin-top:10px}
+.secondary{background:#e3f2e8;color:#087b45;width:100%;margin-top:9px}
+.camera{background:#087b45;color:white;width:100%;margin-top:8px}
+.gallery{background:#e3f2e8;color:#087b45;width:100%;margin-top:8px}
+.status{font-size:14px;line-height:1.6;color:#087b45;margin-top:10px}
+.small{font-size:12px;color:#64756a;line-height:1.7}
+.warning{background:#fff4d9;color:#75530a;padding:10px;border-radius:8px;font-size:13px;line-height:1.6;margin-top:10px}
+canvas{width:100%;height:auto;border:1px solid #ccd8cf;border-radius:8px;display:block;touch-action:none}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:450px){.grid{grid-template-columns:1fr}}
-footer{text-align:center;color:#718078;font-size:12px;padding:15px}
+@media(max-width:430px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 
 <header>
 <h2>Family Card Smart Entry</h2>
-<p>NID ও জন্মনিবন্ধন থেকে তথ্য পড়ার সহায়ক টুল</p>
+<p>NID ও জন্মনিবন্ধনের তথ্য সংগ্রহ সহায়ক</p>
 </header>
 
 <div class="container">
 
 <div class="card">
-<h3>১. NID / জন্মনিবন্ধনের ছবি নির্বাচন</h3>
-<input type="file" id="photo" accept="image/*">
-<img id="preview" class="preview" hidden>
-<button class="primary" id="scanBtn" onclick="startOCR()">ছবি থেকে তথ্য পড়ুন</button>
-<div class="status" id="status">প্রথমে একটি পরিষ্কার ছবি নির্বাচন করুন।</div>
-<p class="small">ভালো ফলাফলের জন্য ছবিটি সোজা, পরিষ্কার ও আলোযুক্ত রাখুন।</p>
+<h3>১. ছবি তুলুন অথবা নির্বাচন করুন</h3>
+
+<input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+<input type="file" id="galleryInput" accept="image/*" hidden>
+
+<button class="camera" onclick="document.getElementById('cameraInput').click()">📷 ক্যামেরা দিয়ে ছবি তুলুন</button>
+<button class="gallery" onclick="document.getElementById('galleryInput').click()">🖼️ গ্যালারি থেকে ছবি নিন</button>
+
+<p class="small">ছবি সোজা করে তুলুন। DOB ও NID নম্বর যেন পরিষ্কার দেখা যায়।</p>
+
+<canvas id="imageCanvas" hidden></canvas>
+<div class="status" id="imageStatus">এখনো কোনো ছবি নির্বাচন করা হয়নি।</div>
+
+<button class="primary" onclick="readFullImage()">সম্পূর্ণ ছবি থেকে নাম ও তথ্য পড়ুন</button>
 </div>
 
 <div class="card">
-<h3>২. পাওয়া তথ্য যাচাই ও সংশোধন করুন</h3>
+<h3>২. জন্মতারিখ ও NID-এর অংশ আলাদা করে পড়ুন</h3>
+<p class="small">
+ছবির ওপর আঙুল দিয়ে টেনে DOB-এর লেখাসহ তারিখের চারপাশে একটি বক্স তৈরি করুন। তারপর DOB পড়ুন। একইভাবে NID নম্বরের অংশ নির্বাচন করুন।
+</p>
+
+<div class="grid">
+<button class="secondary" onclick="setMode('dob')">DOB অংশ নির্বাচন</button>
+<button class="secondary" onclick="setMode('nid')">NID অংশ নির্বাচন</button>
+</div>
+
+<div class="status" id="cropStatus">প্রথমে ছবি নির্বাচন করুন।</div>
+
+<button class="primary" onclick="readCrop()">নির্বাচিত অংশ OCR করুন</button>
+<button class="secondary" onclick="clearCrop()">নির্বাচন বাতিল করুন</button>
+</div>
+
+<div class="card">
+<h3>৩. তথ্য যাচাই ও সংশোধন করুন</h3>
 
 <label>নাম (বাংলা)</label>
 <input id="bn" placeholder="বাংলায় নাম">
@@ -63,19 +88,14 @@ footer{text-align:center;color:#718078;font-size:12px;padding:15px}
 <label>মাতার নাম</label>
 <input id="mother" placeholder="মাতার নাম">
 
-<div class="grid">
-<div>
 <label>Date of Birth</label>
 <input id="dob" placeholder="DD-MM-YYYY">
-</div>
-<div>
-<label>NID / Birth Registration No.</label>
-<input id="number" inputmode="numeric" placeholder="১০ / ১৩ / ১৭ সংখ্যা">
-</div>
-</div>
 
-<div class="warning" id="numberWarning" style="margin-top:12px">
-NID নম্বর ও জন্মতারিখ অবশ্যই মূল কার্ডের সঙ্গে মিলিয়ে নেবেন।
+<label>NID / Birth Registration Number</label>
+<input id="nid" inputmode="numeric" placeholder="১০ / ১৩ / ১৭ সংখ্যা">
+
+<div class="warning" id="numberWarning">
+জন্মতারিখ ও NID নম্বর মূল কার্ড দেখে যাচাই করুন।
 </div>
 
 <button class="secondary" onclick="make17()">১৩ সংখ্যার NID হলে ১৭ সংখ্যায় রূপান্তর</button>
@@ -83,352 +103,362 @@ NID নম্বর ও জন্মতারিখ অবশ্যই মূল
 </div>
 
 <div class="card">
-<h3>৩. OCR-এ পাওয়া মূল লেখা</h3>
-<textarea id="raw" rows="7" placeholder="ছবি পড়ার পর OCR-এর মূল লেখা এখানে দেখা যাবে"></textarea>
+<h3>৪. OCR-এ পাওয়া মূল লেখা</h3>
+<textarea id="raw" rows="8" placeholder="OCR-এর ফলাফল এখানে দেখা যাবে"></textarea>
 <button class="secondary" onclick="copyRaw()">মূল লেখা কপি করুন</button>
 </div>
 
 <div class="card">
-<h3>গুরুত্বপূর্ণ নির্দেশনা</h3>
+<h3>গোপনীয়তা ও সতর্কতা</h3>
 <p class="small">
-• OCR-এর ফলাফল সবসময় সঠিক নাও হতে পারে।<br>
-• আংশিক নম্বর পাওয়া গেলে সেটি অসম্পূর্ণ হিসেবে দেখানো হবে।<br>
-• পিতার নামের জায়গায় স্বামীর নাম থাকলে সেটি পিতার নাম হিসেবে ব্যবহার করবেন না।<br>
-• ১৩ সংখ্যার NID-এর ক্ষেত্রে জন্মসাল যোগ করার আগে মূল তথ্য যাচাই করুন।<br>
-• এই টুল নিজে থেকে সরকারি ফরম জমা দেয় না।
+এই টুলে তথ্য ব্রাউজারের মধ্যে প্রক্রিয়াকরণ করা হয়। কোনো ডাটাবেজে তথ্য সংরক্ষণ করা হয় না। OCR লাইব্রেরি ও ভাষার ডেটা ইন্টারনেট থেকে লোড হয়। ভুল শনাক্ত হলে নিজে সংশোধন করুন। সরকারি ফরমে দেওয়ার আগে সব তথ্য যাচাই করুন।
 </p>
 </div>
-
-<footer>Family Card Smart Entry</footer>
+<footer class="small" style="text-align:center;padding:12px">Family Card Smart Entry</footer>
 </div>
 
 <script>
-const photoInput = document.getElementById("photo");
-const preview = document.getElementById("preview");
-const statusBox = document.getElementById("status");
-const scanBtn = document.getElementById("scanBtn");
+const canvas = document.getElementById("imageCanvas");
+const ctx = canvas.getContext("2d");
+let originalImage = null;
+let selectedFile = null;
+let mode = "";
+let startPoint = null;
+let selection = null;
+let drawing = false;
 
-photoInput.addEventListener("change", function(){
-  const file = this.files[0];
-  if(!file) return;
+const cameraInput = document.getElementById("cameraInput");
+const galleryInput = document.getElementById("galleryInput");
 
-  preview.src = URL.createObjectURL(file);
-  preview.hidden = false;
-  statusBox.textContent = "ছবি নির্বাচন করা হয়েছে। এখন তথ্য পড়ুন।";
+cameraInput.addEventListener("change", e => loadFile(e.target.files[0]));
+galleryInput.addEventListener("change", e => loadFile(e.target.files[0]));
+
+function loadFile(file){
+ if(!file) return;
+ selectedFile = file;
+ const url = URL.createObjectURL(file);
+ const img = new Image();
+
+ img.onload = () => {
+   originalImage = img;
+   const max = 1400;
+   const ratio = Math.min(1,max/Math.max(img.width,img.height));
+   canvas.width = Math.round(img.width*ratio);
+   canvas.height = Math.round(img.height*ratio);
+   selection = null;
+   mode = "";
+   ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   canvas.hidden = false;
+   document.getElementById("imageStatus").textContent = "ছবি প্রস্তুত। এখন সম্পূর্ণ OCR অথবা নির্দিষ্ট অংশ নির্বাচন করুন।";
+   document.getElementById("cropStatus").textContent = "DOB অথবা NID নির্বাচন করুন।";
+   URL.revokeObjectURL(url);
+ };
+ img.onerror = () => {
+   alert("ছবিটি খোলা যাচ্ছে না। অন্য ছবি নির্বাচন করুন।");
+   URL.revokeObjectURL(url);
+ };
+ img.src = url;
+}
+
+function setMode(value){
+ if(!originalImage){
+   alert("আগে ছবি নির্বাচন করুন।");
+   return;
+ }
+ mode = value;
+ selection = null;
+ drawCanvas();
+ document.getElementById("cropStatus").textContent =
+   value === "dob"
+   ? "এখন ছবির DOB লেখাসহ তারিখের চারপাশে টেনে বক্স তৈরি করুন।"
+   : "এখন ছবির NID নম্বরের চারপাশে টেনে বক্স তৈরি করুন।";
+}
+
+function getPoint(e){
+ const rect = canvas.getBoundingClientRect();
+ return {
+   x:(e.clientX-rect.left)*(canvas.width/rect.width),
+   y:(e.clientY-rect.top)*(canvas.height/rect.height)
+ };
+}
+
+canvas.addEventListener("pointerdown",e=>{
+ if(!mode) return;
+ e.preventDefault();
+ canvas.setPointerCapture(e.pointerId);
+ startPoint = getPoint(e);
+ selection = {x:startPoint.x,y:startPoint.y,w:0,h:0};
+ drawing = true;
 });
 
-function normalizeDigits(value){
-  const bn = "০১২৩৪৫৬৭৮৯";
-  return String(value || "").replace(/[০-৯]/g, d => bn.indexOf(d));
+canvas.addEventListener("pointermove",e=>{
+ if(!drawing || !startPoint) return;
+ const p = getPoint(e);
+ selection = {
+   x:Math.min(startPoint.x,p.x),
+   y:Math.min(startPoint.y,p.y),
+   w:Math.abs(p.x-startPoint.x),
+   h:Math.abs(p.y-startPoint.y)
+ };
+ drawCanvas();
+});
+
+canvas.addEventListener("pointerup",()=>{
+ drawing = false;
+ startPoint = null;
+ if(selection && selection.w>5 && selection.h>5){
+   document.getElementById("cropStatus").textContent =
+     "অংশ নির্বাচন হয়েছে। এখন নির্বাচিত অংশ OCR করুন।";
+ }
+});
+
+function drawCanvas(){
+ if(!originalImage) return;
+ ctx.drawImage(originalImage,0,0,canvas.width,canvas.height);
+
+ if(selection){
+   ctx.save();
+   ctx.fillStyle="rgba(255,0,0,0.15)";
+   ctx.strokeStyle="#e11d48";
+   ctx.lineWidth=3;
+   ctx.fillRect(selection.x,selection.y,selection.w,selection.h);
+   ctx.strokeRect(selection.x,selection.y,selection.w,selection.h);
+   ctx.restore();
+ }
 }
 
-function clean(value){
-  return (value || "").replace(/^[\s:：\-|]+|[\s:：\-|]+$/g,"").trim();
+function clearCrop(){
+ selection = null;
+ mode = "";
+ drawCanvas();
+ document.getElementById("cropStatus").textContent = "নির্বাচন বাতিল হয়েছে।";
 }
 
-function findAfterLabel(text, labels){
-  const lines = text.split(/\n/).map(x=>x.trim()).filter(Boolean);
-
-  for(let i=0;i<lines.length;i++){
-    const line = lines[i];
-    if(labels.some(label => line.toLowerCase().includes(label.toLowerCase()))){
-      let result = line;
-
-      for(const label of labels){
-        const pos = result.toLowerCase().indexOf(label.toLowerCase());
-        if(pos >= 0){
-          result = result.substring(pos + label.length);
-          break;
-        }
-      }
-
-      result = clean(result);
-      if(result.length > 1) return result;
-
-      if(lines[i+1] && lines[i+1].length > 1) return clean(lines[i+1]);
-    }
-  }
-  return "";
+function normalizeDigits(s){
+ const bn="০১২৩৪৫৬৭৮৯";
+ return String(s||"").replace(/[০-৯]/g,d=>bn.indexOf(d));
 }
 
-function findDate(text){
-  const normalized = normalizeDigits(text);
-  const patterns = [
-    /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b/,
-    /\b\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}\b/
-  ];
-
-  for(const pattern of patterns){
-    const match = normalized.match(pattern);
-    if(match) return match[0];
-  }
-  return "";
+function clean(s){
+ return (s||"").replace(/^[\s:：\-|]+|[\s:：\-|]+$/g,"").trim();
 }
 
-function digitRuns(text){
-  const normalized = normalizeDigits(text);
-  return normalized.match(/\d+/g) || [];
+function extractLabel(text,labels){
+ const lines=text.split(/\n/).map(x=>x.trim()).filter(Boolean);
+ for(let i=0;i<lines.length;i++){
+   let lower=lines[i].toLowerCase();
+   for(const label of labels){
+     let pos=lower.indexOf(label.toLowerCase());
+     if(pos>=0){
+       let result=clean(lines[i].substring(pos+label.length));
+       if(result.length>1) return result;
+       if(lines[i+1]) return clean(lines[i+1]);
+     }
+   }
+ }
+ return "";
 }
 
-function getIDNumber(generalText, numericText){
-  const allTexts = [generalText, numericText];
+function extractDate(text){
+ let t=normalizeDigits(text);
+ t=t.replace(/[|]/g,"1");
 
-  // প্রথমে ID/NID লেখা আছে এমন লাইনে নম্বর খোঁজা
-  for(const text of allTexts){
-    const lines = text.split(/\n/);
+ const patterns=[
+   /\b\d{1,2}\s*[\/.-]\s*\d{1,2}\s*[\/.-]\s*\d{4}\b/,
+   /\b\d{4}\s*[\/.-]\s*\d{1,2}\s*[\/.-]\s*\d{1,2}\b/
+ ];
 
-    for(const line of lines){
-      if(/id|nid|no\.?|number|নং|আইডি/i.test(line)){
-        const digits = normalizeDigits(line).replace(/\D/g,"");
-        if(digits.length >= 5) return digits;
-      }
-    }
-  }
+ for(const p of patterns){
+   const m=t.match(p);
+   if(m) return m[0].replace(/\s/g,"").replace(/[/.]/g,"-");
+ }
 
-  // এরপর পূর্ণ দৈর্ঘ্যের নম্বর খোঁজা
-  let candidates = [];
-
-  for(const text of allTexts){
-    const lines = text.split(/\n/);
-
-    for(const line of lines){
-      const digits = normalizeDigits(line).replace(/\D/g,"");
-      if([10,13,17].includes(digits.length)){
-        candidates.push(digits);
-      }
-    }
-  }
-
-  if(candidates.length){
-    candidates.sort((a,b)=>b.length-a.length);
-    return candidates[0];
-  }
-
-  // পূর্ণ নম্বর না পেলে সবচেয়ে বড় আংশিক নম্বর
-  let partials = [];
-
-  for(const text of allTexts){
-    const lines = text.split(/\n/);
-
-    for(const line of lines){
-      const digits = normalizeDigits(line).replace(/\D/g,"");
-      if(digits.length >= 5 && digits.length < 10){
-        partials.push(digits);
-      }
-    }
-  }
-
-  partials.sort((a,b)=>b.length-a.length);
-  return partials[0] || "";
+ // আলাদা হয়ে যাওয়া ৮ সংখ্যার তারিখ
+ const digits=t.match(/\d{8}/);
+ if(digits){
+   const s=digits[0];
+   const a=Number(s.slice(0,2));
+   const b=Number(s.slice(2,4));
+   const c=Number(s.slice(4,8));
+   if(a>=1 && a<=31 && b>=1 && b<=12 && c>=1900 && c<=2100){
+     return s.slice(0,2)+"-"+s.slice(2,4)+"-"+s.slice(4);
+   }
+   const y=Number(s.slice(0,4));
+   const m=Number(s.slice(4,6));
+   const d=Number(s.slice(6,8));
+   if(y>=1900 && y<=2100 && m>=1 && m<=12 && d>=1 && d<=31){
+     return s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6,8);
+   }
+ }
+ return "";
 }
 
-function setIfFound(id,value){
-  if(value && value.trim()){
-    document.getElementById(id).value = clean(value);
-  }
+function findID(text){
+ const lines=text.split(/\n/);
+ for(const line of lines){
+   if(/id|nid|no\.?|number|নং|আইডি/i.test(line)){
+     const digits=normalizeDigits(line).replace(/\D/g,"");
+     if(digits.length>=5) return digits;
+   }
+ }
+ const runs=normalizeDigits(text).match(/\d{10}|\d{13}|\d{17}/g);
+ return runs ? runs.sort((a,b)=>b.length-a.length)[0] : "";
 }
 
-function updateNumberWarning(number){
-  const warning = document.getElementById("numberWarning");
+async function readFullImage(){
+ if(!originalImage) return alert("আগে ছবি নির্বাচন করুন।");
+ if(!window.Tesseract) return alert("OCR লোড হয়নি। ইন্টারনেট পরীক্ষা করুন।");
 
-  if(!number){
-    warning.textContent = "NID নম্বর পাওয়া যায়নি। মূল কার্ড দেখে নিজে লিখুন।";
-  }else if([10,13,17].includes(number.length)){
-    warning.textContent = "নম্বর পাওয়া গেছে। তবে মূল NID-এর সঙ্গে মিলিয়ে নিশ্চিত হোন।";
-  }else{
-    warning.textContent = "সতর্কতা: OCR আংশিক নম্বর পড়েছে (" + number.length + " সংখ্যা)। সম্পূর্ণ নম্বর মূল কার্ড দেখে যাচাই করুন।";
-  }
+ const btn=document.querySelector(".card button.primary");
+ document.getElementById("imageStatus").textContent="বাংলা ও ইংরেজি লেখা পড়া হচ্ছে...";
+
+ try{
+   const worker=await Tesseract.createWorker("ben+eng");
+   const result=await worker.recognize(canvas);
+   await worker.terminate();
+
+   const text=result.data.text||"";
+   document.getElementById("raw").value=text;
+
+   setValue("bn",extractLabel(text,["নাম:","নামঃ","নাম"]));
+   setValue("en",extractLabel(text,["Name:","Name"]));
+   setValue("father",extractLabel(text,["পিতা:","পিতার নাম:","Father:","Father's Name:"]));
+   setValue("mother",extractLabel(text,["মাতা:","মাতার নাম:","Mother:","Mother's Name:"]));
+
+   const date=extractDate(text);
+   if(date) setValue("dob",date);
+
+   const id=findID(text);
+   if(id) setValue("nid",id);
+   updateWarning();
+
+   document.getElementById("imageStatus").textContent="সম্পূর্ণ ছবির OCR শেষ। DOB ও NID না এলে নির্দিষ্ট অংশ ক্রপ করে পড়ুন।";
+ }catch(e){
+   console.error(e);
+   document.getElementById("imageStatus").textContent="OCR-এ সমস্যা হয়েছে। আবার চেষ্টা করুন।";
+ }
 }
 
-async function startOCR(){
-  const file = photoInput.files[0];
+async function readCrop(){
+ if(!selection || selection.w<8 || selection.h<8){
+   alert("ছবির ওপর আঙুল দিয়ে টেনে একটি অংশ নির্বাচন করুন।");
+   return;
+ }
+ if(!mode){
+   alert("আগে DOB অথবা NID নির্বাচন করুন।");
+   return;
+ }
 
-  if(!file){
-    alert("আগে একটি ছবি নির্বাচন করুন।");
-    return;
-  }
+ const x=Math.max(0,Math.floor(selection.x));
+ const y=Math.max(0,Math.floor(selection.y));
+ const w=Math.min(canvas.width-x,Math.floor(selection.w));
+ const h=Math.min(canvas.height-y,Math.floor(selection.h));
 
-  if(!window.Tesseract){
-    alert("OCR লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।");
-    return;
-  }
+ const crop=document.createElement("canvas");
+ crop.width=w*4;
+ crop.height=h*4;
+ const cctx=crop.getContext("2d");
+ cctx.imageSmoothingEnabled=true;
+ cctx.imageSmoothingQuality="high";
+ cctx.drawImage(canvas,x,y,w,h,0,0,crop.width,crop.height);
 
-  scanBtn.disabled = true;
-  scanBtn.textContent = "অপেক্ষা করুন...";
-  statusBox.textContent = "ছবি প্রস্তুত করা হচ্ছে...";
+ const status=document.getElementById("cropStatus");
+ status.textContent="নির্বাচিত অংশ পড়া হচ্ছে...";
 
-  let generalWorker = null;
-  let numberWorker = null;
+ let worker=null;
+ try{
+   worker=await Tesseract.createWorker("eng");
+   await worker.setParameters({
+     tessedit_char_whitelist:"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz/:.-"
+   });
 
-  try{
-    const image = await prepareImage(file);
+   const result=await worker.recognize(crop);
+   const text=result.data.text||"";
+   const confidence=result.data.confidence;
+   const raw=document.getElementById("raw");
+   raw.value += "\n\n--- "+mode.toUpperCase()+" CROP OCR ---\n"+text;
 
-    statusBox.textContent = "প্রথম ধাপ: বাংলা ও ইংরেজি লেখা পড়া হচ্ছে...";
+   if(mode==="dob"){
+     const date=extractDate(text);
+     if(date){
+       document.getElementById("dob").value=date;
+       status.textContent="জন্মতারিখ পাওয়া গেছে: "+date+"। মূল কার্ডের সঙ্গে মিলিয়ে নিন।";
+     }else{
+       status.textContent="তারিখ নিশ্চিতভাবে পড়া যায়নি। আরও কাছ থেকে পরিষ্কারভাবে DOB অংশ ক্রপ করুন।";
+     }
+   }else{
+     const digits=normalizeDigits(text).replace(/\D/g,"");
+     if(digits.length>=5){
+       document.getElementById("nid").value=digits;
+       status.textContent="নম্বরের "+digits.length+"টি সংখ্যা পাওয়া গেছে। সম্পূর্ণ কি না যাচাই করুন।";
+     }else{
+       status.textContent="NID নম্বর পরিষ্কারভাবে পড়া যায়নি। আরও কাছ থেকে ক্রপ করে চেষ্টা করুন।";
+     }
+   }
 
-    generalWorker = await Tesseract.createWorker("ben+eng");
-
-    const generalResult = await generalWorker.recognize(image);
-    const generalText = generalResult.data.text || "";
-
-    statusBox.textContent = "দ্বিতীয় ধাপ: DOB ও NID-এর সংখ্যা আলাদাভাবে পড়া হচ্ছে...";
-
-    numberWorker = await Tesseract.createWorker("eng");
-
-    await numberWorker.setParameters({
-      tessedit_char_whitelist: "0123456789/.-"
-    });
-
-    const numberResult = await numberWorker.recognize(image);
-    const numberText = numberResult.data.text || "";
-
-    const combinedText = generalText + "\n\n--- Numeric OCR ---\n" + numberText;
-
-    document.getElementById("raw").value = combinedText;
-
-    // নাম ও অন্যান্য তথ্য
-    setIfFound("bn", findAfterLabel(generalText,["নাম:","নামঃ","নাম"]));
-    setIfFound("en", findAfterLabel(generalText,["Name:","Name"]));
-    setIfFound("father", findAfterLabel(generalText,["পিতা:","পিতার নাম:","Father:","Father's Name:"]));
-    setIfFound("mother", findAfterLabel(generalText,["মাতা:","মাতার নাম:","Mother:","Mother's Name:"]));
-
-    // DOB দুই OCR ফলাফল থেকেই খোঁজা
-    const dob = findDate(generalText) || findDate(numberText);
-    setIfFound("dob",dob);
-
-    // NID / জন্মনিবন্ধন নম্বর
-    const idNumber = getIDNumber(generalText,numberText);
-    setIfFound("number",idNumber);
-    updateNumberWarning(idNumber);
-
-    statusBox.textContent = "OCR সম্পন্ন হয়েছে। এবার প্রতিটি তথ্য মূল কার্ডের সঙ্গে মিলিয়ে নিন।";
-
-  }catch(error){
-    console.error(error);
-    statusBox.textContent = "তথ্য পড়তে সমস্যা হয়েছে। পরিষ্কার ছবি দিয়ে আবার চেষ্টা করুন।";
-    alert("OCR করতে সমস্যা হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।");
-  }finally{
-    if(generalWorker) await generalWorker.terminate();
-    if(numberWorker) await numberWorker.terminate();
-
-    scanBtn.disabled = false;
-    scanBtn.textContent = "ছবি থেকে তথ্য পড়ুন";
-  }
+   updateWarning();
+ }catch(e){
+   console.error(e);
+   status.textContent="OCR করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।";
+ }finally{
+   if(worker) await worker.terminate();
+ }
 }
 
-async function prepareImage(file){
-  const image = new Image();
-  const url = URL.createObjectURL(file);
+function setValue(id,value){
+ if(value) document.getElementById(id).value=clean(value);
+}
 
-  try{
-    await new Promise((resolve,reject)=>{
-      image.onload = resolve;
-      image.onerror = reject;
-      image.src = url;
-    });
-
-    const maxSide = 2400;
-    let width = image.width;
-    let height = image.height;
-
-    if(Math.max(width,height) > maxSide){
-      const ratio = maxSide / Math.max(width,height);
-      width = Math.round(width*ratio);
-      height = Math.round(height*ratio);
-    }
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(image,0,0,width,height);
-
-    const pixels = ctx.getImageData(0,0,width,height);
-    const data = pixels.data;
-
-    for(let i=0;i<data.length;i+=4){
-      const gray = 0.299*data[i] + 0.587*data[i+1] + 0.114*data[i+2];
-      const contrast = Math.max(0,Math.min(255,(gray-128)*1.25+128));
-      data[i] = contrast;
-      data[i+1] = contrast;
-      data[i+2] = contrast;
-    }
-
-    ctx.putImageData(pixels,0,0);
-    return canvas;
-
-  }finally{
-    URL.revokeObjectURL(url);
-  }
+function updateWarning(){
+ const n=normalizeDigits(document.getElementById("nid").value).replace(/\D/g,"");
+ const w=document.getElementById("numberWarning");
+ if(!n){
+   w.textContent="NID নম্বর পাওয়া যায়নি। মূল কার্ড দেখে লিখুন।";
+ }else if([10,13,17].includes(n.length)){
+   w.textContent="নম্বরের "+n.length+"টি সংখ্যা পাওয়া গেছে। মূল কার্ডের সঙ্গে মিলিয়ে নিন।";
+ }else{
+   w.textContent="সতর্কতা: "+n.length+"টি সংখ্যা পাওয়া গেছে। এটি অসম্পূর্ণ হতে পারে।";
+ }
 }
 
 function make17(){
-  const numberInput = document.getElementById("number");
-  const dobInput = document.getElementById("dob");
+ const input=document.getElementById("nid");
+ const n=normalizeDigits(input.value).replace(/\D/g,"");
+ const dob=normalizeDigits(document.getElementById("dob").value);
+ const match=dob.match(/(\d{4})$/);
 
-  const number = normalizeDigits(numberInput.value).replace(/\D/g,"");
-  const dob = normalizeDigits(dobInput.value);
-  const yearMatch = dob.match(/(?:^|[\/.-])(\d{4})$/);
-
-  if(number.length !== 13){
-    alert("এই সুবিধার জন্য NID নম্বরটি ঠিক ১৩ সংখ্যার হতে হবে।");
-    return;
-  }
-
-  if(!yearMatch){
-    alert("আগে জন্মতারিখে ৪ সংখ্যার জন্মসাল লিখুন।");
-    return;
-  }
-
-  const year = yearMatch[1];
-  numberInput.value = year + number;
-  updateNumberWarning(numberInput.value);
-
-  alert("জন্মসাল যোগ করে ১৭ সংখ্যা করা হয়েছে। মূল কার্ড ও সরকারি নিয়ম অনুযায়ী যাচাই করুন।");
-}
-
-function copyAll(){
-  const values = [
-    document.getElementById("bn").value,
-    document.getElementById("en").value,
-    document.getElementById("father").value,
-    document.getElementById("mother").value,
-    document.getElementById("dob").value,
-    document.getElementById("number").value
-  ];
-
-  const text = values.join("\t");
-
-  if(!values.some(v=>v.trim())){
-    alert("কপি করার মতো তথ্য নেই।");
-    return;
-  }
-
-  copyText(text);
-}
-
-function copyRaw(){
-  const text = document.getElementById("raw").value;
-  if(!text.trim()){
-    alert("কপি করার মতো OCR লেখা নেই।");
-    return;
-  }
-  copyText(text);
+ if(n.length!==13) return alert("NID নম্বরটি ১৩ সংখ্যার হতে হবে।");
+ if(!match) return alert("জন্মতারিখ থেকে ৪ সংখ্যার জন্মসাল পাওয়া যাচ্ছে না।");
+ input.value=match[1]+n;
+ updateWarning();
+ alert("জন্মসাল যোগ করা হয়েছে। সরকারি নিয়ম ও মূল কার্ড অনুযায়ী যাচাই করুন।");
 }
 
 async function copyText(text){
-  try{
-    await navigator.clipboard.writeText(text);
-    alert("কপি হয়েছে।");
-  }catch(e){
-    const area = document.createElement("textarea");
-    area.value = text;
-    document.body.appendChild(area);
-    area.select();
-    document.execCommand("copy");
-    area.remove();
-    alert("কপি হয়েছে।");
-  }
+ try{
+   await navigator.clipboard.writeText(text);
+   alert("কপি হয়েছে।");
+ }catch(e){
+   const a=document.createElement("textarea");
+   a.value=text;
+   document.body.appendChild(a);
+   a.select();
+   document.execCommand("copy");
+   a.remove();
+   alert("কপি হয়েছে।");
+ }
+}
+
+function copyAll(){
+ const values=["bn","en","father","mother","dob","nid"].map(id=>document.getElementById(id).value);
+ if(!values.some(v=>v.trim())) return alert("কোনো তথ্য নেই।");
+ copyText(values.join("\t"));
+}
+
+function copyRaw(){
+ const t=document.getElementById("raw").value;
+ if(!t.trim()) return alert("কোনো OCR লেখা নেই।");
+ copyText(t);
 }
 </script>
 </body>
