@@ -25,8 +25,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 input[type=file]{display:none}
 #previewBox{display:none;margin-top:14px;padding:12px;background:#e2e8f0;border-radius:10px;overflow:auto;text-align:center;max-height:520px}
-#previewStage{display:inline-block;line-height:0;max-width:100%}
-#preview{display:block;max-width:100%;max-height:430px;object-fit:contain;transform-origin:center center}
+#preview{display:block;max-width:100%;max-height:430px;object-fit:contain;transform-origin:center}
 .rotate-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
 .rotate-buttons button{padding:11px 3px}
 .zoom-area{margin-top:14px}
@@ -41,11 +40,7 @@ input[type=range]{width:100%;margin-top:8px}
 #ocrText{width:100%;min-height:140px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;line-height:1.5}
 .small{font-size:12px;color:#64748b;line-height:1.6}
 .warning{background:#fff7ed;color:#9a3412;padding:11px;border-radius:8px;font-size:12px;line-height:1.7}
-@media(max-width:420px){
- .mode{font-size:11px;padding:11px 3px}
- .rotate-buttons button{font-size:11px}
- .card{padding:13px}
-}
+@media(max-width:420px){.mode{font-size:11px;padding:11px 3px}.rotate-buttons button{font-size:11px}.card{padding:13px}}
 </style>
 </head>
 <body>
@@ -64,7 +59,7 @@ input[type=range]{width:100%;margin-top:8px}
 <button class="mode" id="modeNid" onclick="setMode('nid')">NID</button>
 <button class="mode" id="modeBirth" onclick="setMode('birth')">Birth Certificate</button>
 </div>
-<p class="small" id="modeDescription">NID Verification: ৪টি তথ্য সংগ্রহ করা হবে।</p>
+<p class="small" id="modeDescription">NID Verification: ৪টি তথ্য।</p>
 </div>
 
 <div class="card">
@@ -78,9 +73,7 @@ input[type=range]{width:100%;margin-top:8px}
 <input type="file" id="galleryInput" accept="image/*">
 
 <div id="previewBox">
-<div id="previewStage">
 <img id="preview" alt="Document preview">
-</div>
 </div>
 
 <div id="imageControls" style="display:none">
@@ -111,19 +104,18 @@ input[type=range]{width:100%;margin-top:8px}
 <button class="primary" onclick="copyAll()">📋 Copy All</button>
 <button class="secondary" onclick="clearFields()">সব তথ্য মুছুন</button>
 </div>
-<p class="small">Copy All তথ্যগুলো Tab দিয়ে আলাদা করে কপি করবে। সব ওয়েবসাইটে একবারে পেস্ট করলে আলাদা ঘরে বসবে এমন নিশ্চয়তা নেই।</p>
+<p class="small">Copy All ট্যাব দিয়ে আলাদা করা থাকবে। প্রতিটি ঘরের Copy বাটনও ব্যবহার করতে পারবেন।</p>
 </div>
 
 <div class="card">
 <h3>৪. OCR-এর কাঁচা লেখা</h3>
-<textarea id="ocrText" readonly placeholder="OCR-এর ফলাফল এখানে দেখা যাবে।"></textarea>
-<p class="small">OCR ভুল পড়লে এখানে লেখা দেখে তথ্য হাতে সংশোধন করুন।</p>
+<textarea id="ocrText" readonly placeholder="OCR-এর লেখা এখানে দেখা যাবে।"></textarea>
+<p class="small">কোনো তথ্য না এলে এখানে OCR-এর লেখা পরীক্ষা করুন।</p>
 </div>
 
 <div class="warning">
-গুরুত্বপূর্ণ: OCR ভুল করতে পারে। NID নম্বর, জন্মতারিখ ও নাম মূল নথির সঙ্গে মিলিয়ে নেবেন। এই অ্যাপে ছবি কোনো নিজস্ব ডাটাবেজে সংরক্ষণ করা হয় না। OCR-এর জন্য ইন্টারনেট প্রয়োজন।
+OCR ভুল করতে পারে। নাম, জন্মতারিখ ও নম্বর মূল নথির সঙ্গে মিলিয়ে নেবেন। ছবি এই অ্যাপের নিজস্ব ডাটাবেজে সংরক্ষণ করা হয় না। OCR চালাতে ইন্টারনেট প্রয়োজন।
 </div>
-
 </div>
 
 <script>
@@ -131,8 +123,9 @@ let currentMode="verify";
 let selectedImage=null;
 let rotation=0;
 let zoom=1;
-let generalOCRText="";
-let redOCRText="";
+let worker=null;
+let workerPromise=null;
+let rawText="";
 
 const modeFields={
  verify:[
@@ -160,14 +153,16 @@ const modeFields={
 function setMode(mode){
  currentMode=mode;
  document.querySelectorAll(".mode").forEach(b=>b.classList.remove("active"));
- const ids={verify:"modeVerify",nid:"modeNid",birth:"modeBirth"};
- document.getElementById(ids[mode]).classList.add("active");
- const descriptions={
+ document.getElementById(
+  mode==="verify"?"modeVerify":mode==="nid"?"modeNid":"modeBirth"
+ ).classList.add("active");
+
+ document.getElementById("modeDescription").textContent={
   verify:"NID Verification: বাংলা নাম, ইংরেজি নাম, NID নম্বর ও জন্মতারিখ।",
-  nid:"NID: ৬টি তথ্য সংগ্রহ করা হবে।",
-  birth:"Birth Certificate: ৪টি তথ্য সংগ্রহ করা হবে।"
- };
- document.getElementById("modeDescription").textContent=descriptions[mode];
+  nid:"NID: বাংলা নাম, ইংরেজি নাম, পিতার নাম, মাতার নাম, জন্মতারিখ ও NID নম্বর।",
+  birth:"Birth Certificate: বাংলা নাম, ইংরেজি নাম, জন্মতারিখ ও জন্মনিবন্ধন নম্বর।"
+ }[mode];
+
  renderFields();
 }
 
@@ -177,20 +172,25 @@ function renderFields(){
  modeFields[currentMode].forEach(field=>{
   const div=document.createElement("div");
   div.className="field";
+
   const label=document.createElement("label");
   label.htmlFor=field.id;
   label.textContent=field.label;
+
   const row=document.createElement("div");
   row.className="field-row";
+
   const input=document.createElement("input");
   input.id=field.id;
   input.type="text";
   input.placeholder=field.label+" লিখুন";
   input.autocomplete="off";
+
   const copy=document.createElement("button");
   copy.className="copy-btn";
   copy.textContent="Copy";
   copy.onclick=()=>copyField(field.id);
+
   row.append(input,copy);
   div.append(label,row);
   area.appendChild(div);
@@ -206,13 +206,16 @@ document.getElementById("galleryInput").addEventListener("change",handleImage);
 function handleImage(event){
  const file=event.target.files?.[0];
  if(!file)return;
+
  if(!file.type.startsWith("image/")){
   setStatus("সঠিক ছবি নির্বাচন করুন।");
   return;
  }
+
  selectedImage=file;
- const preview=document.getElementById("preview");
  const url=URL.createObjectURL(file);
+ const preview=document.getElementById("preview");
+
  preview.onload=()=>{
   document.getElementById("previewBox").style.display="block";
   document.getElementById("imageControls").style.display="block";
@@ -220,23 +223,23 @@ function handleImage(event){
   rotation=0;
   zoom=1;
   updatePreview();
-  setStatus("ছবি প্রস্তুত। প্রয়োজন হলে ঘুরিয়ে বা জুম করে OCR করুন।");
+  setStatus("ছবি প্রস্তুত। এখন OCR করতে পারবেন।");
  };
+
  preview.src=url;
  event.target.value="";
 }
 
 function updatePreview(){
- const preview=document.getElementById("preview");
- preview.style.transform=`rotate(${rotation}deg) scale(${zoom})`;
+ document.getElementById("preview").style.transform=
+  `rotate(${rotation}deg) scale(${zoom})`;
  document.getElementById("zoom").value=zoom;
 }
 
 function rotateImage(degrees){
- rotation=(rotation+degrees)%360;
+ rotation=(rotation+degrees+360)%360;
  updatePreview();
 }
-
 function resetImage(){
  rotation=0;
  zoom=1;
@@ -248,8 +251,8 @@ document.getElementById("zoom").addEventListener("input",function(){
  updatePreview();
 });
 
-function setStatus(msg){
- document.getElementById("status").textContent=msg;
+function setStatus(message){
+ document.getElementById("status").textContent=message;
 }
 
 function loadImage(file){
@@ -267,82 +270,73 @@ function loadImage(file){
 
 async function makeRotatedCanvas(){
  const img=await loadImage(selectedImage);
- const angle=((rotation%360)+360)%360;
+ const angle=rotation;
  const sideways=angle===90||angle===270;
  const canvas=document.createElement("canvas");
+
  canvas.width=sideways?img.height:img.width;
  canvas.height=sideways?img.width:img.height;
+
  const ctx=canvas.getContext("2d");
  ctx.fillStyle="#fff";
  ctx.fillRect(0,0,canvas.width,canvas.height);
  ctx.translate(canvas.width/2,canvas.height/2);
  ctx.rotate(angle*Math.PI/180);
  ctx.drawImage(img,-img.width/2,-img.height/2);
+
  return canvas;
 }
 
-function makeRedMask(source){
- const canvas=document.createElement("canvas");
- canvas.width=source.width;
- canvas.height=source.height;
- const ctx=canvas.getContext("2d",{willReadFrequently:true});
- ctx.drawImage(source,0,0);
- const data=ctx.getImageData(0,0,canvas.width,canvas.height);
- const p=data.data;
+// OCR Worker একবার তৈরি হবে; পরের বার একই Worker ব্যবহার হবে।
+async function getWorker(){
+ if(worker)return worker;
+ if(workerPromise)return workerPromise;
 
- for(let i=0;i<p.length;i+=4){
-  const r=p[i],g=p[i+1],b=p[i+2];
-  const red=r>75&&r>g*1.20&&r>b*1.15&&g<210;
-  if(red){
-   p[i]=0;p[i+1]=0;p[i+2]=0;p[i+3]=255;
-  }else{
-   p[i]=255;p[i+1]=255;p[i+2]=255;p[i+3]=255;
-  }
+ workerPromise=(async()=>{
+  worker=await Tesseract.createWorker("ben+eng",1,{
+   logger:m=>{
+    if(m.status==="loading language traineddata"){
+     setStatus("প্রথমবার OCR ভাষার ফাইল প্রস্তুত হচ্ছে...");
+    }
+   }
+  });
+  return worker;
+ })();
+
+ try{return await workerPromise}
+ catch(error){
+  worker=null;
+  workerPromise=null;
+  throw error;
  }
- ctx.putImageData(data,0,0);
- return canvas;
 }
 
 async function startOCR(){
  if(!selectedImage)return;
+
  const button=document.getElementById("ocrButton");
  button.disabled=true;
  button.textContent="OCR চলছে...";
 
  try{
-  setStatus("ছবি সোজা করে প্রস্তুত করা হচ্ছে...");
+  setStatus("ছবি প্রস্তুত করা হচ্ছে...");
   const canvas=await makeRotatedCanvas();
 
-  setStatus("সাধারণ OCR চলছে...");
+  setStatus("OCR চলছে। অনুগ্রহ করে অপেক্ষা করুন...");
 
-  const general=await Tesseract.recognize(canvas,"ben+eng",{
-   logger:m=>{
-    if(m.status==="recognizing text"){
-     setStatus("সাধারণ OCR চলছে: "+Math.round(m.progress*100)+"%");
-    }
-   }
+  const ocrWorker=await getWorker();
+
+  const result=await ocrWorker.recognize(canvas,{
+   rotateAuto:false
   });
-  generalOCRText=general.data.text||"";
 
-  setStatus("লাল রঙের লেখা আলাদাভাবে পরীক্ষা করা হচ্ছে...");
+  rawText=result.data.text||"";
 
-  const redCanvas=makeRedMask(canvas);
-  const red=await Tesseract.recognize(redCanvas,"eng",{
-   logger:m=>{
-    if(m.status==="recognizing text"){
-     setStatus("রঙিন লেখা OCR চলছে: "+Math.round(m.progress*100)+"%");
-    }
-   },
-   tessedit_char_whitelist:"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz/:.- "
-  });
-  redOCRText=red.data.text||"";
-
-  document.getElementById("ocrText").value=
-   "===== সাধারণ OCR (সব রঙ) =====\n"+generalOCRText+
-   "\n\n===== লাল লেখা OCR =====\n"+redOCRText;
+  document.getElementById("ocrText").value=rawText;
 
   extractInformation();
-  setStatus("OCR সম্পন্ন। এবার প্রতিটি তথ্য যাচাই করুন।");
+
+  setStatus("OCR সম্পন্ন হয়েছে। তথ্যগুলো যাচাই করুন।");
 
  }catch(error){
   console.error(error);
@@ -354,47 +348,73 @@ async function startOCR(){
 }
 
 function normalizeText(text){
- return (text||"").replace(/\r/g,"\n").replace(/[ \t]+/g," ").trim();
+ return (text||"")
+  .replace(/\r/g,"\n")
+  .replace(/[ \t]+/g," ")
+  .replace(/\n{2,}/g,"\n")
+  .trim();
 }
 
-function digitsOnly(text){return (text||"").replace(/\D/g,"")}
+function cleanValue(value){
+ return (value||"")
+  .replace(/^[\s:：|।-]+/,"")
+  .replace(/\s+/g," ")
+  .trim();
+}
 
-function getLabeledValue(text,patterns){
+// লেবেল একই লাইনে না থাকলে পরের লাইন থেকেও মান নেওয়ার চেষ্টা
+function findByLabels(text,patterns){
  const lines=normalizeText(text).split("\n");
- for(const line of lines){
+
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i].trim();
+
   for(const pattern of patterns){
    const match=line.match(pattern);
-   if(match?.[1]?.trim())return match[1].trim();
+
+   if(match){
+    let value=cleanValue(match[1]||"");
+
+    if(value.length>=2)return value;
+
+    if(i+1<lines.length){
+     const next=cleanValue(lines[i+1]);
+     if(next.length>=2)return next;
+    }
+   }
   }
  }
  return "";
 }
 
 function findBanglaName(text){
- return getLabeledValue(text,[
-  /নাম\s*[:：]\s*([ঀ-৿][ঀ-৿\s।]+)/,
-  /নাম\s*[:：]\s*(.+)/
+ return findByLabels(text,[
+  /(?:শিশুর\s*)?নাম\s*(?:\(\s*বাংলা\s*\))?\s*[:：-]\s*(.*)/i,
+  /নাম\s*\(\s*বাংলা\s*\)\s*(.*)/i,
+  /Name\s*\(\s*Bangla\s*\)\s*[:：-]\s*(.*)/i,
+  /Name\s*in\s*Bangla\s*[:：-]\s*(.*)/i
  ]);
 }
 
 function findEnglishName(text){
- return getLabeledValue(text,[
-  /Name\s+in\s+English\s*[:：]?\s*(.+)/i,
-  /Name\s*[:：]\s*([A-Za-z][A-Za-z .'-]+)/i
+ return findByLabels(text,[
+  /Name\s*(?:\(\s*English\s*\)|in\s*English)\s*[:：-]\s*(.*)/i,
+  /English\s*Name\s*[:：-]\s*(.*)/i,
+  /Name\s*[:：]\s*([A-Za-z][A-Za-z .'-]*)/i
  ]);
 }
 
 function findFather(text){
- return getLabeledValue(text,[
-  /পিতার?\s*নাম\s*[:：]\s*(.+)/,
-  /Father(?:'s)?\s*Name\s*[:：]?\s*(.+)/i
+ return findByLabels(text,[
+  /পিতার\s*নাম\s*[:：-]\s*(.*)/,
+  /Father(?:'s)?\s*Name\s*[:：-]\s*(.*)/i
  ]);
 }
 
 function findMother(text){
- return getLabeledValue(text,[
-  /মাতার?\s*নাম\s*[:：]\s*(.+)/,
-  /Mother(?:'s)?\s*Name\s*[:：]?\s*(.+)/i
+ return findByLabels(text,[
+  /মাতার\s*নাম\s*[:：-]\s*(.*)/,
+  /Mother(?:'s)?\s*Name\s*[:：-]\s*(.*)/i
  ]);
 }
 
@@ -408,25 +428,35 @@ function findDate(text){
   oct:"10",october:"10",nov:"11",november:"11",
   dec:"12",december:"12"
  };
+
  let m=t.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(19\d{2}|20\d{2})\b/i);
  if(m&&months[m[2].toLowerCase()]){
   return `${m[1].padStart(2,"0")}/${months[m[2].toLowerCase()]}/${m[3]}`;
  }
+
  m=t.match(/\b(19\d{2}|20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
  if(m)return `${m[3].padStart(2,"0")}/${m[2].padStart(2,"0")}/${m[1]}`;
+
  m=t.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](19\d{2}|20\d{2})\b/);
  if(m)return `${m[1].padStart(2,"0")}/${m[2].padStart(2,"0")}/${m[3]}`;
+
  return "";
 }
 
+function digitsOnly(text){
+ return (text||"").replace(/\D/g,"");
+}
+
 function findNidNumber(text){
- const combined=(text+"\n"+redOCRText).replace(/[|]/g,"1");
- const label=combined.match(/(?:ID\s*NO|NID|ID\s*Number|পরিচয়\s*পত্র\s*নং)\s*[:：]?\s*([0-9\s-]{10,25})/i);
+ const t=(text||"").replace(/[|]/g,"1");
+ const label=t.match(/(?:ID\s*NO|NID|ID\s*Number|পরিচয়\s*পত্র\s*নং)\s*[:：]?\s*([0-9\s-]{10,25})/i);
+
  if(label){
   const digits=digitsOnly(label[1]);
   if([10,13,17].includes(digits.length))return digits;
  }
- const candidates=combined.match(/\d[\d\s-]{8,24}\d/g)||[];
+
+ const candidates=t.match(/\d[\d\s-]{8,24}\d/g)||[];
  for(const candidate of candidates){
   const digits=digitsOnly(candidate);
   if([10,13,17].includes(digits.length))return digits;
@@ -435,12 +465,16 @@ function findNidNumber(text){
 }
 
 function findBirthNumber(text){
- const label=(text||"").match(/(?:Birth\s*Registration|Birth\s*Reg(?:istration)?\.?\s*No|জন্ম\s*নিবন্ধন\s*নম্বর)\s*[:：]?\s*([0-9\s-]{10,25})/i);
+ const t=text||"";
+
+ const label=t.match(/(?:Birth\s*Registration(?:\s*Number)?|Birth\s*Reg(?:istration)?\.?\s*No|জন্ম\s*নিবন্ধন\s*নম্বর|নিবন্ধন\s*নম্বর)\s*[:：]?\s*([0-9\s-]{10,25})/i);
+
  if(label){
   const digits=digitsOnly(label[1]);
   if(digits.length===17)return digits;
  }
- const candidates=(text||"").match(/\d[\d\s-]{15,25}\d/g)||[];
+
+ const candidates=t.match(/\d[\d\s-]{15,25}\d/g)||[];
  for(const candidate of candidates){
   const digits=digitsOnly(candidate);
   if(digits.length===17)return digits;
@@ -454,22 +488,27 @@ function setField(id,value){
 }
 
 function extractInformation(){
- const text=normalizeText(generalOCRText);
- const red=normalizeText(redOCRText);
+ const text=normalizeText(rawText);
 
- const bn=findBanglaName(text);
- const en=findEnglishName(text);
- const father=findFather(text);
- const mother=findMother(text);
- const dob=findDate(red)||findDate(text);
+ let bn="",en="",father="",mother="",dob="",nid="",birth="";
 
- let nid="";
- let birth="";
- if(currentMode==="verify"||currentMode==="nid"){
-  nid=findNidNumber(text);
- }
  if(currentMode==="birth"){
+  // জন্মনিবন্ধনের লেবেল অনুযায়ী আলাদা নিয়ম
+  bn=findBanglaName(text);
+  en=findEnglishName(text);
+  dob=findDate(text);
   birth=findBirthNumber(text);
+
+ }else{
+  bn=findBanglaName(text);
+  en=findEnglishName(text);
+  dob=findDate(text);
+  nid=findNidNumber(text);
+
+  if(currentMode==="nid"){
+   father=findFather(text);
+   mother=findMother(text);
+  }
  }
 
  setField("bnName",bn);
@@ -480,6 +519,7 @@ function extractInformation(){
  setField("nidNumber",nid);
  setField("birthNumber",birth);
 
+ // ১৩ ডিজিটের NID হলে জন্মসাল পাওয়া গেলে সামনে যুক্ত হবে
  if(nid.length===13&&dob){
   const year=dob.split("/")[2];
   if(year)setField("nidNumber",year+nid);
@@ -487,7 +527,10 @@ function extractInformation(){
 }
 
 async function copyText(value){
- if(!value){alert("কপি করার মতো তথ্য নেই।");return}
+ if(!value){
+  alert("কপি করার মতো তথ্য নেই।");
+  return;
+ }
  try{
   await navigator.clipboard.writeText(value);
   alert("কপি হয়েছে!");
@@ -508,10 +551,13 @@ function copyField(id){
 }
 
 function copyAll(){
- const values=modeFields[currentMode].map(f=>{
-  return document.getElementById(f.id)?.value.trim()||"";
- });
- if(values.every(v=>!v)){alert("কপি করার মতো তথ্য নেই।");return}
+ const values=modeFields[currentMode].map(f=>
+  document.getElementById(f.id)?.value.trim()||""
+ );
+ if(values.every(v=>!v)){
+  alert("কপি করার মতো তথ্য নেই।");
+  return;
+ }
  copyText(values.join("\t"));
 }
 
