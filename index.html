@@ -4,161 +4,250 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NSTU Foodies | Discover Your Campus Food</title>
+<title>Family Card Smart Entry</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:Arial,sans-serif;background:#fffaf7;color:#292536}
-header{background:white;padding:13px 6%;display:flex;align-items:center;gap:12px;border-bottom:1px solid #eee}
-.logo{font-size:28px}
-.university{font-size:12px;font-weight:bold;color:#555}
-nav{padding:18px 6%;display:flex;justify-content:space-between;align-items:center}
-.brand{font-size:26px;font-weight:900;color:#e83e75}
-.tagline{font-size:12px;color:#777;margin-top:4px}
-.hero{margin:10px 5%;padding:45px 25px;border-radius:24px;background:linear-gradient(120deg,#e83e75,#ff8a35);color:white;text-align:center}
-.hero h1{font-size:clamp(27px,5vw,43px);margin-bottom:12px}
-.hero p{margin-bottom:22px}
-.search{max-width:550px;margin:auto;display:flex;background:white;padding:7px;border-radius:14px}
-.search input{flex:1;min-width:0;border:0;outline:0;padding:12px;font-size:15px}
-.search button{border:0;background:#7046c7;color:white;padding:12px 20px;border-radius:10px}
-section{padding:30px 6%}
-.section-title{font-size:23px;margin-bottom:20px}
-.food-grid,.shop-grid,.category-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.food-card,.shop-card{background:white;border-radius:17px;overflow:hidden;box-shadow:0 4px 18px #0000000c}
-.food-art{height:125px;display:grid;place-items:center;font-size:60px}
-.food-info{padding:15px}
-.food-info p,.shop-info p{font-size:13px;color:#777;margin-top:7px}
-.price{color:#e83e75;font-weight:bold;margin-top:9px}
-.meal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.meal{border:0;border-radius:18px;padding:20px 10px;text-align:center;cursor:pointer;transition:.2s}
-.meal:hover{transform:translateY(-5px)}
-.meal .emoji{font-size:38px}
-.meal h3{margin:9px 0 4px}
-.meal p{font-size:12px}
-.breakfast{background:#fff0c9;color:#925414}
-.lunch{background:#ffe0cf;color:#ad4b22}
-.dinner{background:#e9dfff;color:#603ba5}
-.category-grid{grid-template-columns:repeat(4,1fr)}
-.category{background:white;padding:20px 8px;text-align:center;border-radius:15px;font-size:14px}
-.category span{display:block;font-size:30px;margin-bottom:8px}
-.shop-art{height:120px;display:grid;place-items:center;font-size:55px}
-.shop-info{padding:14px}
-.view{display:inline-block;margin-top:12px;background:#e83e75;color:white;padding:9px 14px;border-radius:9px;font-size:12px}
-footer{text-align:center;background:#292536;color:white;padding:25px;font-size:13px;margin-top:30px}
-@media(max-width:600px){
-.food-grid,.shop-grid{grid-template-columns:repeat(2,1fr);gap:10px}
-.meal-grid{gap:8px}
-.meal{padding:15px 5px}
-.meal .emoji{font-size:30px}
-.meal h3{font-size:14px}
-.category-grid{grid-template-columns:repeat(2,1fr)}
-.hero{padding:35px 15px}
-.section-title{font-size:20px}
-}
+*{box-sizing:border-box}
+body{margin:0;background:#f1f6f2;font-family:Arial,sans-serif;color:#24372c}
+header{background:#087b48;color:white;padding:22px 16px}
+header h2{margin:0;font-size:23px}
+header p{margin:7px 0 0;font-size:13px}
+main{max-width:680px;margin:20px auto;padding:0 13px}
+.card{background:white;padding:18px;border-radius:14px;margin-bottom:16px;box-shadow:0 2px 10px #0000000c}
+h3{margin:0 0 15px;color:#087b48}
+label{display:block;font-size:14px;font-weight:bold;margin:13px 0 6px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #cbd8ce;border-radius:8px;font-size:15px;background:white}
+textarea{min-height:120px;resize:vertical}
+button{border:0;border-radius:9px;padding:13px 15px;font-size:15px;font-weight:bold;cursor:pointer}
+.primary{background:#087b48;color:white;width:100%;margin-top:12px}
+.secondary{background:#e5f3e9;color:#087b48}
+#preview{width:100%;max-height:300px;object-fit:contain;display:none;margin-top:12px;border-radius:8px}
+#status{font-size:13px;color:#087b48;margin-top:12px;line-height:1.6}
+.warning{background:#fff4dc;padding:12px;border-radius:8px;font-size:13px;line-height:1.7}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.grid{grid-template-columns:1fr}}
+small{color:#68766d}
 </style>
 </head>
 <body>
 
 <header>
-<div class="logo">🎓</div>
-<div class="university">NOAKHALI SCIENCE AND TECHNOLOGY UNIVERSITY</div>
+<h2>📋 Family Card Smart Entry</h2>
+<p>Document Scanner & Smart Data Entry</p>
 </header>
 
-<nav>
+<main>
+
+<div class="card">
+<h3>১. ডকুমেন্ট নির্বাচন</h3>
+
+<label>ডকুমেন্টের ধরন</label>
+<select id="doctype">
+<option value="nid">জাতীয় পরিচয়পত্র (NID)</option>
+<option value="birth">জন্মনিবন্ধন সনদ</option>
+</select>
+
+<label>ডকুমেন্টের ছবি নির্বাচন করুন</label>
+<input type="file" id="photo" accept="image/*" capture="environment">
+
+<img id="preview" alt="Document preview">
+
+<button class="primary" id="scan">🔍 ছবি স্ক্যান করে তথ্য পড়ুন</button>
+<div id="status">প্রথমে ডকুমেন্টের ছবি নির্বাচন করুন।</div>
+</div>
+
+<div class="card">
+<h3>২. শনাক্ত করা তথ্য যাচাই ও সংশোধন</h3>
+
+<label>নাম (বাংলা)</label>
+<input id="bn" type="text" placeholder="বাংলা নাম">
+
+<label>নাম (ইংরেজি)</label>
+<input id="en" type="text" placeholder="English name">
+
+<label>পিতার নাম (বাংলা)</label>
+<input id="father" type="text" placeholder="পিতার নাম">
+
+<label>মাতার নাম (বাংলা)</label>
+<input id="mother" type="text" placeholder="মাতার নাম">
+
+<div class="grid">
 <div>
-<div class="brand">🍔 NSTU Foodies</div>
-<div class="tagline">Discover Your Campus Food.</div>
+<label>জন্ম তারিখ</label>
+<input id="dob" type="text" placeholder="DD-MM-YYYY">
 </div>
-<div>🍽️</div>
-</nav>
-
-<div class="hero">
-<h1>Find Your Favourite Food!</h1>
-<p>Discover delicious food around your campus.</p>
-<div class="search">
-<input id="search" placeholder="খাবার বা দোকানের নাম লিখুন...">
-<button onclick="searchFood()">Search</button>
+<div>
+<label>NID / জন্মনিবন্ধন নম্বর</label>
+<input id="number" type="text" inputmode="numeric" placeholder="নম্বর">
 </div>
 </div>
 
-<section>
-<h2 class="section-title">🔥 Today's Top 3 Foods</h2>
-<div class="food-grid">
-<div class="food-card">
-<div class="food-art" style="background:#ffe6d5">🍛</div>
-<div class="food-info"><b>Chicken Biryani</b><p>Student's Choice</p><div class="price">৳১৩০</div></div>
+<div class="warning" style="margin-top:14px">
+১৩ ডিজিটের NID পাওয়া গেলে জন্মসাল যুক্ত করার প্রস্তাব দেখানো হবে। জন্মতারিখ ও মূল ডকুমেন্ট মিলিয়ে যাচাই না করে নম্বর ব্যবহার করবেন না।
 </div>
-<div class="food-card">
-<div class="food-art" style="background:#fff0c9">🍚</div>
-<div class="food-info"><b>Beef Tehari</b><p>Student's Choice</p><div class="price">৳১২০</div></div>
-</div>
-<div class="food-card">
-<div class="food-art" style="background:#e9dfff">🍜</div>
-<div class="food-info"><b>Chicken Noodles</b><p>Editor's Pick</p><div class="price">৳১০০</div></div>
-</div>
-</div>
-</section>
 
-<section style="background:#fff1e8">
-<h2 class="section-title">🍽️ Explore Menu</h2>
-<div class="meal-grid">
-<button class="meal breakfast" onclick="showMeal('সকালের খাবার')">
-<div class="emoji">🌅</div><h3>সকাল</h3><p>Breakfast →</p>
-</button>
-<button class="meal lunch" onclick="showMeal('দুপুরের খাবার')">
-<div class="emoji">☀️</div><h3>দুপুর</h3><p>Lunch →</p>
-</button>
-<button class="meal dinner" onclick="showMeal('রাতের খাবার')">
-<div class="emoji">🌙</div><h3>রাত</h3><p>Dinner →</p>
-</button>
+<button class="secondary" id="format" style="width:100%;margin-top:12px">১৩ ডিজিটের NID-তে জন্মসাল যোগ করুন</button>
+<button class="primary" id="copy">📋 সব তথ্য একসঙ্গে কপি করুন</button>
 </div>
-</section>
 
-<section>
-<h2 class="section-title">🍕 Explore Categories</h2>
-<div class="category-grid">
-<div class="category"><span>🍚</span>ভাত ও বিরিয়ানি</div>
-<div class="category"><span>🍔</span>বার্গার</div>
-<div class="category"><span>🍕</span>পিজ্জা</div>
-<div class="category"><span>🍜</span>নুডলস</div>
-<div class="category"><span>🍗</span>চিকেন</div>
-<div class="category"><span>🥪</span>স্ন্যাকস</div>
-<div class="category"><span>🥤</span>পানীয়</div>
-<div class="category"><span>🍰</span>ডেজার্ট</div>
+<div class="card">
+<h3>৩. OCR থেকে পাওয়া সম্পূর্ণ লেখা</h3>
+<textarea id="raw" placeholder="স্ক্যানের পর ডকুমেন্টের লেখা এখানে দেখা যাবে..."></textarea>
+<button class="secondary" id="copyRaw" style="width:100%;margin-top:10px">OCR-এর সম্পূর্ণ লেখা কপি করুন</button>
 </div>
-</section>
 
-<section style="background:#e9f7ef">
-<h2 class="section-title">🏪 Explore Shops</h2>
-<div class="shop-grid">
-<div class="shop-card">
-<div class="shop-art" style="background:#d9f0e2">🏪</div>
-<div class="shop-info"><b>Hall Food Corner</b><p>Hall Area</p><span class="view">View Menu →</span></div>
-</div>
-<div class="shop-card">
-<div class="shop-art" style="background:#fff0d5">🍴</div>
-<div class="shop-info"><b>Campus Restaurant</b><p>Campus Area</p><span class="view">View Menu →</span></div>
-</div>
-<div class="shop-card">
-<div class="shop-art" style="background:#e9dfff">🥘</div>
-<div class="shop-info"><b>Pocket Gate Food</b><p>Pocket Gate</p><span class="view">View Menu →</span></div>
+<div class="card">
+<h3>গুরুত্বপূর্ণ নির্দেশনা</h3>
+<div class="warning">
+• OCR ভুল পড়তে পারে। প্রতিটি তথ্য মূল ডকুমেন্টের সঙ্গে মিলিয়ে নিন।<br>
+• স্বামী/স্ত্রীর নামকে পিতার নাম হিসেবে ধরে নেওয়া হবে না।<br>
+• ১৩ ডিজিটের NID-তে জন্মসাল যোগের আগে জন্মতারিখ যাচাই করুন।<br>
+• সব তথ্য কপি করলে সেগুলো Tab দিয়ে আলাদা একটি ক্রমে কপি হবে; সরকারি ফর্মের আলাদা ঘরে নিজে বসাতে হবে।<br>
+• এই অ্যাপে তথ্য সংরক্ষণের জন্য কোনো ডেটাবেজ নেই। OCR ব্রাউজারেই চলে, তবে OCR লাইব্রেরি ও ভাষার ডেটা ইন্টারনেট থেকে লোড হয়।
 </div>
 </div>
-</section>
 
-<footer>
-<h3>🍔 NSTU Foodies</h3>
-<p style="margin-top:8px">Discover Your Campus Food.</p>
-<p style="margin-top:12px">An independent student-oriented food discovery platform.</p>
-</footer>
+</main>
 
 <script>
-function showMeal(meal){
-alert(meal+" এর মেনু শিগগিরই যুক্ত হবে!");
+const $ = id => document.getElementById(id);
+let selectedImage = null;
+
+$('photo').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  selectedImage = file;
+  $('preview').src = URL.createObjectURL(file);
+  $('preview').style.display = 'block';
+  $('status').textContent = 'ছবি নির্বাচন করা হয়েছে। এখন স্ক্যান করুন।';
+});
+
+function clean(s){
+  return (s || '').replace(/\s+/g,' ').trim();
 }
-function searchFood(){
-const value=document.getElementById('search').value.trim();
-if(value) alert('"'+value+'" খোঁজার সুবিধা ডেটাবেস যুক্ত হলে চালু হবে।');
+
+function findLine(text, labels){
+  const lines = text.split(/\n/).map(clean).filter(Boolean);
+  for(const line of lines){
+    for(const label of labels){
+      const pos = line.toLowerCase().indexOf(label.toLowerCase());
+      if(pos >= 0){
+        const value = clean(line.slice(pos + label.length).replace(/^[:：\- ]+/,''));
+        if(value.length > 1) return value;
+      }
+    }
+  }
+  return '';
 }
+
+function extract(text){
+  const normalized = text.replace(/\r/g,'\n');
+
+  const bn = findLine(normalized,['নাম (বাংলা)','নাম বাংলা','নাম:','নামঃ']);
+  const en = findLine(normalized,['Name','নাম (ইংরেজি)']);
+  const father = findLine(normalized,['পিতার নাম','পিতা:','পিতাঃ']);
+  const mother = findLine(normalized,['মাতার নাম','মাতা:','মাতাঃ']);
+
+  const dateMatch = normalized.match(
+    /(?:\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{4}|\d{4}[\/\-\.]\d{1,2}[\/\-\.]\d{1,2})/
+  );
+
+  const digits = normalized.match(/(?:\d[\d\s-]{8,20}\d)/g) || [];
+  const number = digits.map(x=>x.replace(/\D/g,''))
+    .find(x=>[10,13,17].includes(x.length)) || '';
+
+  if(bn) $('bn').value = bn;
+  if(en) $('en').value = en;
+  if(father) $('father').value = father;
+  if(mother) $('mother').value = mother;
+  if(dateMatch) $('dob').value = dateMatch[0];
+  if(number) $('number').value = number;
+}
+
+$('scan').addEventListener('click', async()=>{
+  if(!selectedImage){
+    $('status').textContent = 'আগে একটি ছবি নির্বাচন করুন।';
+    return;
+  }
+
+  if(!window.Tesseract){
+    $('status').textContent = 'OCR চালু হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।';
+    return;
+  }
+
+  $('scan').disabled = true;
+  $('status').textContent = 'ছবি পড়া হচ্ছে। অপেক্ষা করুন...';
+
+  try{
+    const result = await Tesseract.recognize(
+      selectedImage,
+      'ben+eng',
+      {
+        logger:m=>{
+          if(m.status){
+            $('status').textContent =
+              m.status + (m.progress ? ' — '+Math.round(m.progress*100)+'%' : '');
+          }
+        }
+      }
+    );
+
+    const text = result.data.text || '';
+    $('raw').value = text;
+    extract(text);
+    $('status').textContent = 'স্ক্যান সম্পন্ন। এবার প্রতিটি তথ্য যাচাই ও সংশোধন করুন।';
+
+  }catch(err){
+    $('status').textContent = 'স্ক্যান হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
+  }finally{
+    $('scan').disabled = false;
+  }
+});
+
+$('format').addEventListener('click',()=>{
+  const n = $('number').value.replace(/\D/g,'');
+  const dob = $('dob').value;
+  const yearMatch = dob.match(/(?:19|20)\d{2}/);
+
+  if(n.length !== 13){
+    alert('এখানে ঠিক ১৩ ডিজিটের NID থাকতে হবে।');
+    return;
+  }
+
+  if(!yearMatch){
+    alert('জন্মতারিখ থেকে জন্মসাল পাওয়া যায়নি। আগে জন্মতারিখ যাচাই করুন।');
+    return;
+  }
+
+  $('number').value = yearMatch[0] + n;
+  alert('জন্মসাল যুক্ত হয়েছে। মূল ডকুমেন্টের সঙ্গে মিলিয়ে যাচাই করুন।');
+});
+
+$('copy').addEventListener('click',async()=>{
+  const values = ['bn','en','father','mother','dob','number']
+    .map(id=>$(id).value.trim());
+
+  const text = values.join('\t');
+
+  try{
+    await navigator.clipboard.writeText(text);
+    alert('সব তথ্য কপি হয়েছে। মনে রাখবেন, এগুলো Tab দিয়ে আলাদা করা একটি ক্রম।');
+  }catch(e){
+    $('raw').value = text;
+    $('raw').select();
+    alert('নিচের লেখা সিলেক্ট করে Copy করুন।');
+  }
+});
+
+$('copyRaw').addEventListener('click',async()=>{
+  try{
+    await navigator.clipboard.writeText($('raw').value);
+    alert('OCR-এর সম্পূর্ণ লেখা কপি হয়েছে।');
+  }catch(e){
+    $('raw').select();
+    alert('লেখা সিলেক্ট করে Copy করুন।');
+  }
+});
 </script>
 </body>
 </html>
