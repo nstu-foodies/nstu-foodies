@@ -120,6 +120,7 @@ input[type=range]{width:100%;margin-top:8px}
 <div class="warning">
 OCR ভুল করতে পারে। নাম, জন্মতারিখ ও নম্বর মূল নথির সঙ্গে মিলিয়ে নেবেন। ছবি এই অ্যাপের নিজস্ব ডাটাবেজে সংরক্ষণ করা হয় না। OCR চালাতে ইন্টারনেট প্রয়োজন।
 </div>
+
 </div>
 
 <script>
@@ -166,7 +167,7 @@ mode==="verify"?"modeVerify":mode==="nid"?"modeNid":"modeBirth"
 document.getElementById("modeDescription").textContent={
 verify:"NID Verification: বাংলা নাম, ইংরেজি নাম, NID নম্বর ও জন্মতারিখ।",
 nid:"NID: বাংলা নাম, ইংরেজি নাম, পিতার নাম, মাতার নাম, জন্মতারিখ ও NID নম্বর।",
-birth:"Birth Certificate: বাংলা নাম, ইংরেজি নাম, পিতা ও মাতার বাংলা নাম, জন্মতারিখ ও ১৭ ডিজিটের নিবন্ধন নম্বর।"
+birth:"Birth Certificate: বাংলা নাম, ইংরেজি নাম, পিতা ও মাতার বাংলা নাম, জন্মতারিখ ও নিবন্ধন নম্বর।"
 }[mode];
 
 renderFields();
@@ -175,6 +176,7 @@ renderFields();
 function renderFields(){
 const area=document.getElementById("fields");
 area.innerHTML="";
+
 modeFields[currentMode].forEach(field=>{
 const div=document.createElement("div");
 div.className="field";
@@ -206,6 +208,7 @@ area.appendChild(div);
 function openCamera(){
 document.getElementById("cameraInput").click();
 }
+
 function openGallery(){
 document.getElementById("galleryInput").click();
 }
@@ -270,10 +273,12 @@ function loadImage(file){
 return new Promise((resolve,reject)=>{
 const url=URL.createObjectURL(file);
 const img=new Image();
+
 img.onload=()=>{
 URL.revokeObjectURL(url);
 resolve(img);
 };
+
 img.onerror=reject;
 img.src=url;
 });
@@ -281,8 +286,7 @@ img.src=url;
 
 async function makeRotatedCanvas(){
 const img=await loadImage(selectedImage);
-const angle=rotation;
-const sideways=angle===90||angle===270;
+const sideways=rotation===90||rotation===270;
 const canvas=document.createElement("canvas");
 
 canvas.width=sideways?img.height:img.width;
@@ -292,7 +296,7 @@ const ctx=canvas.getContext("2d");
 ctx.fillStyle="#fff";
 ctx.fillRect(0,0,canvas.width,canvas.height);
 ctx.translate(canvas.width/2,canvas.height/2);
-ctx.rotate(angle*Math.PI/180);
+ctx.rotate(rotation*Math.PI/180);
 ctx.drawImage(img,-img.width/2,-img.height/2);
 
 return canvas;
@@ -313,8 +317,9 @@ setStatus("প্রথমবার OCR ভাষার ফাইল প্র�
 return worker;
 })();
 
-try{return await workerPromise}
-catch(error){
+try{
+return await workerPromise;
+}catch(error){
 worker=null;
 workerPromise=null;
 throw error;
@@ -335,9 +340,7 @@ const canvas=await makeRotatedCanvas();
 setStatus("OCR চলছে। অনুগ্রহ করে অপেক্ষা করুন...");
 const ocrWorker=await getWorker();
 
-const result=await ocrWorker.recognize(canvas,{
-rotateAuto:false
-});
+const result=await ocrWorker.recognize(canvas,{rotateAuto:false});
 
 rawText=result.data.text||"";
 document.getElementById("ocrText").value=rawText;
@@ -357,6 +360,7 @@ button.textContent="🔍 OCR করে তথ্য বের করুন";
 function normalizeText(text){
 return (text||"")
 .replace(/\r/g,"\n")
+.replace(/\u00a0/g," ")
 .replace(/[ \t]+/g," ")
 .replace(/\n{2,}/g,"\n")
 .trim();
@@ -369,87 +373,133 @@ return (value||"")
 .trim();
 }
 
-function isLabelLine(line){
-return /^(?:name|নাম|mother|মাতা|মাতার|father|পিতা|পিতার|date|তারিখ|birth|জন্ম|sex|লিঙ্গ|nationality|জাতীয়তা|স্থায়ী ঠিকানা|permanent address|place of birth|জন্মস্থান|ward|ওয়ার্ড|registration|নিবন্ধন)/i.test(line.trim());
+function isKnownLabel(line){
+return /^(?:শিশুর\s*)?(?:নাম|পিতা|পিতার|মাতা|মাতার|Father|Mother|Name|Date|Birth|Sex|জন্ম|জাতীয়তা|Nationality|স্থায়ী ঠিকানা|Permanent Address|Place of Birth|জন্মস্থান|Ward|ওয়ার্ড|Registration|নিবন্ধন)/i.test(line.trim());
 }
 
-function getNextValue(lines,index){
-for(let j=index+1;j<Math.min(index+4,lines.length);j++){
-const value=cleanValue(lines[j]);
+function getNextValue(lines,index,language){
+for(let j=index+1;j<Math.min(index+5,lines.length);j++){
+let value=cleanValue(lines[j]);
 if(!value)continue;
-if(isLabelLine(value))return "";
-return value;
-}
-return "";
-}
+if(isKnownLabel(value))return "";
 
-function findLabelValue(text,patterns){
-const lines=normalizeText(text).split("\n");
-
-for(let i=0;i<lines.length;i++){
-const line=lines[i].trim();
-for(const pattern of patterns){
-const match=line.match(pattern);
-if(match){
-let value=cleanValue(match[1]||"");
-if(value.length>=2)return value;
-const next=getNextValue(lines,i);
-if(next)return next;
-}
-}
+if(language==="bn" && /[\u0980-\u09FF]/.test(value))return value;
+if(language==="en" && /^[A-Za-z][A-Za-z .'-]*$/.test(value))return value;
 }
 return "";
 }
 
 function findBanglaName(text){
-return findLabelValue(text,[
-/^(?:শিশুর\s*)?নাম\s*[:：-]\s*(.*)$/i,
-/^নাম\s*\(\s*বাংলা\s*\)\s*[:：-]\s*(.*)$/i
-]);
+const lines=normalizeText(text).split("\n");
+
+for(let i=0;i<lines.length;i++){
+const line=lines[i].trim();
+
+const match=line.match(/^(?:শিশুর\s*)?নাম\s*[:：।-]?\s*(.*)$/i);
+if(!match)continue;
+
+let value=cleanValue(match[1]);
+
+if(/[\u0980-\u09FF]/.test(value)){
+return value;
+}
+
+const next=getNextValue(lines,i,"bn");
+if(next)return next;
+}
+return "";
 }
 
 function findEnglishName(text){
-return findLabelValue(text,[
-/^Name\s*\(\s*English\s*\)\s*[:：-]\s*(.*)$/i,
-/^English\s*Name\s*[:：-]\s*(.*)$/i,
-/^Name\s*[:：]\s*([A-Za-z][A-Za-z .'-]*)$/i
+const lines=normalizeText(text).split("\n");
+
+for(let i=0;i<lines.length;i++){
+const line=lines[i].trim();
+
+const match=line.match(/^Name\s*[:：।-]?\s*(.*)$/i);
+if(!match)continue;
+
+let value=cleanValue(match[1]);
+
+if(/^[A-Za-z][A-Za-z .'-]*$/.test(value)){
+return value;
+}
+
+const next=getNextValue(lines,i,"en");
+if(next)return next;
+}
+
+return findByLabels(text,[
+/English\s*Name\s*[:：-]?\s*(.*)/i,
+/Name\s*\(\s*English\s*\)\s*[:：-]?\s*(.*)/i
 ]);
+}
+
+function findByLabels(text,patterns){
+const lines=normalizeText(text).split("\n");
+
+for(let i=0;i<lines.length;i++){
+for(const pattern of patterns){
+const match=lines[i].trim().match(pattern);
+if(!match)continue;
+
+let value=cleanValue(match[1]);
+if(value.length>=2)return value;
+
+for(let j=i+1;j<Math.min(i+5,lines.length);j++){
+const next=cleanValue(lines[j]);
+if(!next)continue;
+if(isKnownLabel(next))break;
+if(next.length>=2)return next;
+}
+}
+}
+return "";
 }
 
 function findParentName(text,type){
 const lines=normalizeText(text).split("\n");
+
 const patterns=type==="father"
-?[/^পিতা\s*[:：-]?\s*(.*)$/i,/^পিতার\s*নাম\s*[:：-]?\s*(.*)$/i,/^Father(?:'s)?\s*(?:Name)?\s*[:：-]?\s*(.*)$/i]
-:[/^মাতা\s*[:：-]?\s*(.*)$/i,/^মাতার\s*নাম\s*[:：-]?\s*(.*)$/i,/^Mother(?:'s)?\s*(?:Name)?\s*[:：-]?\s*(.*)$/i];
+?[
+/^পিতা\s*[:：।-]?\s*(.*)$/i,
+/^পিতার\s*নাম\s*[:：।-]?\s*(.*)$/i,
+/^Father(?:'s)?\s*(?:Name)?\s*[:：।-]?\s*(.*)$/i
+]
+:[
+/^মাতা\s*[:：।-]?\s*(.*)$/i,
+/^মাতার\s*নাম\s*[:：।-]?\s*(.*)$/i,
+/^Mother(?:'s)?\s*(?:Name)?\s*[:：।-]?\s*(.*)$/i
+];
 
 for(let i=0;i<lines.length;i++){
 const line=lines[i].trim();
+
 for(const pattern of patterns){
 const match=line.match(pattern);
-if(match){
-let value=cleanValue(match[1]||"");
-if(value && /[\u0980-\u09FF]/.test(value))return value;
+if(!match)continue;
 
-const next=getNextValue(lines,i);
-if(next && /[\u0980-\u09FF]/.test(next))return next;
-}
-}
+let value=cleanValue(match[1]);
+
+if(/[\u0980-\u09FF]/.test(value)){
+return value;
 }
 
-// জন্মনিবন্ধনের কিছু OCR-এ মাতার নাম স্থায়ী ঠিকানার লাইনে উঠে আসে।
-if(type==="mother"){
-const permanent=findLabelValue(text,[
-/^স্থায়ী\s*ঠিকানা\s*[:：-]\s*(.*)$/i,
-/^Permanent\s*Address\s*[:：-]\s*(.*)$/i
-]);
+for(let j=i+1;j<Math.min(i+5,lines.length);j++){
+let next=cleanValue(lines[j]);
+if(!next)continue;
 
-if(permanent){
-const firstPart=permanent.split(/ছেলাম|গ্রাম|গ্রামঃ|বাড়ী|বাড়ি|Village|Vill|Ward|ডাকঃ|ডাক:/i)[0].trim();
-if(firstPart && /[\u0980-\u09FF]/.test(firstPart) && firstPart.length<=45){
-return firstPart;
+if(/^(পিতা|পিতার|মাতা|মাতার|Father|Mother|Date|Sex|Nationality|জাতীয়তা|স্থায়ী ঠিকানা|Permanent Address|জন্মস্থান|Place of Birth)/i.test(next)){
+break;
+}
+
+if(/[\u0980-\u09FF]/.test(next)){
+return next;
 }
 }
 }
+}
+
 return "";
 }
 
@@ -468,6 +518,7 @@ dec:"12",december:"12"
 };
 
 let m=value.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(19\d{2}|20\d{2})\b/i);
+
 if(m&&months[m[2].toLowerCase()]){
 return `${m[1].padStart(2,"0")}/${months[m[2].toLowerCase()]}/${m[3]}`;
 }
@@ -484,16 +535,15 @@ return "";
 function findDateOfBirthInWords(text){
 const t=(text||"").toLowerCase();
 
-const ordinals={
+const days={
 first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,
-seventh:7,eighth:8,ninth:9,tenth:10,
-eleventh:11,twelfth:12,thirteenth:13,fourteenth:14,
-fifteenth:15,sixteenth:16,seventeenth:17,eighteenth:18,
-nineteenth:19,twentieth:20,twentyfirst:21,
-twentysecond:22,twentythird:23,twentyfourth:24,
-twentyfifth:25,twentysixth:26,twentyseventh:27,
-twentyeighth:28,twentyninth:29,thirtieth:30,
-thirtyfirst:31
+seventh:7,eighth:8,ninth:9,tenth:10,eleventh:11,
+twelfth:12,thirteenth:13,fourteenth:14,fifteenth:15,
+sixteenth:16,seventeenth:17,eighteenth:18,nineteenth:19,
+twentieth:20,twentyfirst:21,twentysecond:22,twentythird:23,
+twentyfourth:24,twentyfifth:25,twentysixth:26,
+twentyseventh:27,twentyeighth:28,twentyninth:29,
+thirtieth:30,thirtyfirst:31
 };
 
 const months={
@@ -502,28 +552,36 @@ may:"05",june:"06",july:"07",august:"08",
 september:"09",october:"10",november:"11",december:"12"
 };
 
-const dayMatch=t.match(/\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|twenty[\s-]?first|twenty[\s-]?second|twenty[\s-]?third|twenty[\s-]?fourth|twenty[\s-]?fifth|twenty[\s-]?sixth|twenty[\s-]?seventh|twenty[\s-]?eighth|twenty[\s-]?ninth|thirtieth|thirty[\s-]?first)\s+of\s+(january|february|march|april|may|june|july|august|september|october|november|december)\s+(?:two thousand|nineteen hundred)\s+(seventeen|eighteen|nineteen|twenty|twenty one|twenty two|twenty three|twenty four|twenty five|twenty six|twenty seven|twenty eight|twenty nine|thirty|thirty one|thirty two|thirty three|thirty four|thirty five|thirty six|thirty seven|thirty eight|thirty nine|forty)\b/i);
-
-if(!dayMatch)return "";
-
-let dayWord=dayMatch[1].replace(/[\s-]/g,"");
-let day=ordinals[dayWord];
-let month=months[dayMatch[2]];
-let yearWords=dayMatch[3].toLowerCase();
-
-const yearMap={
-seventeen:"2017",eighteen:"2018",nineteen:"2019",twenty:"2020",
-"twenty one":"2021","twenty two":"2022","twenty three":"2023",
-"twenty four":"2024","twenty five":"2025","twenty six":"2026",
-"twenty seven":"2027","twenty eight":"2028","twenty nine":"2029",
-thirty:"2030","thirty one":"2031","thirty two":"2032",
-"thirty three":"2033","thirty four":"2034","thirty five":"2035",
-"thirty six":"2036","thirty seven":"2037","thirty eight":"2038",
-"thirty nine":"2039",forty:"2040"
+const numberWords={
+one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,
+ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,
+sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,
+thirty:30,forty:40
 };
 
-if(day&&month&&yearMap[yearWords]){
-return `${String(day).padStart(2,"0")}/${month}/${yearMap[yearWords]}`;
+const pattern=/\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|twenty[\s-]?first|twenty[\s-]?second|twenty[\s-]?third|twenty[\s-]?fourth|twenty[\s-]?fifth|twenty[\s-]?sixth|twenty[\s-]?seventh|twenty[\s-]?eighth|twenty[\s-]?ninth|thirtieth|thirty[\s-]?first)\s+of\s+(january|february|march|april|may|june|july|august|september|october|november|december)\s+(?:two thousand|nineteen hundred)\s+([a-z]+)(?:\s+([a-z]+))?/i;
+
+const m=t.match(pattern);
+if(!m)return "";
+
+const dayWord=m[1].replace(/[\s-]/g,"");
+const day=days[dayWord];
+const month=months[m[2]];
+
+let year=0;
+const first=numberWords[m[3]];
+const second=m[4]?numberWords[m[4]]:0;
+
+if(m[3]==="seventeen"||m[3]==="eighteen"||m[3]==="nineteen"){
+year=2000+first;
+}else if(first===20||first===30||first===40){
+year=2000+first+second;
+}else if(first>=1&&first<=19){
+year=2000+first;
+}
+
+if(day&&month&&year){
+return `${String(day).padStart(2,"0")}/${month}/${year}`;
 }
 return "";
 }
@@ -531,10 +589,10 @@ return "";
 function findBirthDate(text){
 const lines=normalizeText(text).split("\n");
 
-// প্রথমে Date of Birth-এর আশেপাশে তারিখ খুঁজবে।
 for(let i=0;i<lines.length;i++){
 if(/date\s*of\s*birth|জন্ম\s*তারিখ/i.test(lines[i])){
-const section=lines.slice(i,Math.min(i+5,lines.length)).join(" ");
+const section=lines.slice(i,Math.min(i+6,lines.length)).join(" ");
+
 const wordDate=findDateOfBirthInWords(section);
 if(wordDate)return wordDate;
 
@@ -543,24 +601,25 @@ if(date)return date;
 }
 }
 
-// Date of Birth In Word-এর লেখা থেকে তারিখ বের করা।
 const wordDate=findDateOfBirthInWords(text);
 if(wordDate)return wordDate;
 
-// Registration ও Issuance তারিখ থাকলে, তিনটি তারিখের তৃতীয়টি জন্মতারিখ হতে পারে।
-if(/date\s*of\s*registration/i.test(text)&&/date\s*of\s*issuance/i.test(text)){
-const dates=[...text.matchAll(/\b\d{1,2}[/. -]\d{1,2}[/. -](?:19|20)\d{2}\b/g)]
-.map(m=>parseDateToken(m[0])).filter(Boolean);
-
-if(dates.length>=3)return dates[2];
+// DOB label না থাকলে Registration/Issuance তারিখ থেকে অনুমান করবে না।
+return "";
 }
 
-// শেষ চেষ্টা: কোনো জন্মতারিখের লেবেল পাওয়া গেলে সেটির কাছাকাছি তারিখ।
+function findDate(text){
+const lines=normalizeText(text).split("\n");
+for(const line of lines){
+const date=parseDateToken(line);
+if(date)return date;
+}
 return "";
 }
 
 function findNidNumber(text){
 const t=(text||"").replace(/[|]/g,"1");
+
 const label=t.match(/(?:ID\s*NO|NID|ID\s*Number|পরিচয়\s*পত্র\s*নং)\s*[:：]?\s*([0-9\s-]{10,25})/i);
 
 if(label){
@@ -569,6 +628,7 @@ if([10,13,17].includes(digits.length))return digits;
 }
 
 const candidates=t.match(/\d[\d\s-]{8,24}\d/g)||[];
+
 for(const candidate of candidates){
 const digits=digitsOnly(candidate);
 if([10,13,17].includes(digits.length))return digits;
@@ -577,17 +637,32 @@ return "";
 }
 
 function findBirthNumber(text){
-const t=(text||"").replace(/[|]/g,"1");
+const lines=normalizeText(text).split("\n");
 
-const label=t.match(/(?:Birth\s*Registration(?:\s*Number)?|Birth\s*Reg(?:istration)?\.?\s*No|জন্ম\s*নিবন্ধন\s*নম্বর|নিবন্ধন\s*নম্বর)\s*[:：]?\s*([0-9\s-]{10,25})/i);
+for(let i=0;i<lines.length;i++){
+const line=lines[i];
 
-if(label){
-const digits=digitsOnly(label[1]);
-if(digits.length===17)return digits;
+if(/Birth\s*Registration|Birth\s*Reg(?:istration)?\.?\s*No|জন্ম\s*নিবন্ধন\s*নম্বর|নিবন্ধন\s*নম্বর/i.test(line)){
+let combined=line;
+
+for(let j=i+1;j<Math.min(i+4,lines.length);j++){
+if(isKnownLabel(lines[j]))break;
+combined+=" "+lines[j];
 }
 
-// OCR-এ নম্বরের মাঝে স্পেস থাকলেও ১৭ ডিজিট একত্র করবে।
-const candidates=t.match(/\d[\d\s-]{15,30}\d/g)||[];
+const digits=digitsOnly(combined);
+
+const match=combined.match(/\d[\d\s-]{10,25}/);
+if(match){
+const result=digitsOnly(match[0]);
+if(result.length===17)return result;
+}
+}
+}
+
+// পুরো OCR-এ ১৭ ডিজিটের আলাদা নম্বর খুঁজবে।
+const candidates=text.match(/\d[\d\s-]{15,30}\d/g)||[];
+
 for(const candidate of candidates){
 const digits=digitsOnly(candidate);
 if(digits.length===17)return digits;
@@ -614,7 +689,7 @@ mother=findParentName(text,"mother");
 dob=findBirthDate(text);
 birth=findBirthNumber(text);
 }else{
-dob=findDateOfBirth(text);
+dob=findDate(text);
 nid=findNidNumber(text);
 
 if(currentMode==="nid"){
@@ -631,31 +706,10 @@ setField("dob",dob);
 setField("nidNumber",nid);
 setField("birthNumber",birth);
 
-// ১৩ ডিজিটের NID হলে জন্মসাল সামনে যুক্ত হবে।
 if(nid.length===13&&dob){
 const year=dob.split("/")[2];
 if(year)setField("nidNumber",year+nid);
 }
-}
-
-function findDateOfBirth(text){
-const lines=normalizeText(text).split("\n");
-for(let i=0;i<lines.length;i++){
-if(/date\s*of\s*birth|জন্ম\s*তারিখ/i.test(lines[i])){
-const date=parseDateToken(lines.slice(i,i+3).join(" "));
-if(date)return date;
-}
-}
-return findDate(text);
-}
-
-function findDate(text){
-const lines=normalizeText(text).split("\n");
-for(const line of lines){
-const date=parseDateToken(line);
-if(date)return date;
-}
-return "";
 }
 
 async function copyText(value){
@@ -663,6 +717,7 @@ if(!value){
 alert("কপি করার মতো তথ্য নেই।");
 return;
 }
+
 try{
 await navigator.clipboard.writeText(value);
 alert("কপি হয়েছে!");
@@ -686,6 +741,7 @@ function copyAll(){
 const values=modeFields[currentMode].map(f=>
 document.getElementById(f.id)?.value.trim()||""
 );
+
 if(values.every(v=>!v)){
 alert("কপি করার মতো তথ্য নেই।");
 return;
