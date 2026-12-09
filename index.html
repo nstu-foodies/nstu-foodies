@@ -349,7 +349,6 @@ const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 
 if(currentMode==="birth"){
   for(let i=0;i<lines.length;i++){
-    // Date of Birth In Words-কে numeric DOB label হিসেবে ধরবে না
     if(!/\bDate\s+of\s+Birth\b/i.test(lines[i]))continue;
     if(/\bDate\s+of\s+Birth\s+In\s+Words?\b/i.test(lines[i]))continue;
 
@@ -357,7 +356,6 @@ if(currentMode==="birth"){
       /.*?\bDate\s+of\s+Birth\b\s*[:：]?\s*/i,""
     );
 
-    // কেবল জন্মতারিখের লেবেলের আশেপাশের অংশ পড়বে
     for(let j=i+1;j<Math.min(i+3,lines.length);j++){
       if(/\bDate\s+of\s+(Registration|Issuance|Issue)\b/i.test(lines[j]))break;
       if(/জন্ম\s*নিবন্ধন\s*নম্বর|Birth\s*Registration\s*(?:Number|No)/i.test(lines[j]))break;
@@ -375,7 +373,6 @@ if(currentMode==="birth"){
   return "";
 }
 
-/* NID এবং NID Verification-এর আগের নিয়ম */
 let m=text.match(/\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{4})\b/i);
 if(m){
 const months={jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
@@ -386,15 +383,56 @@ if(m)return m[1].padStart(2,"0")+"/"+m[2].padStart(2,"0")+"/"+m[3];
 return "";
 }
 
+/* NID নম্বর: ১০, ১৩ ও ১৭ ডিজিটের নিয়ম */
 function findIDNumber(raw){
-const text=normalizeDigits(raw);
-const candidates=text.match(/\d{10}|\d{13}|\d{17}/g)||[];
-let id=candidates[0]||"";
-if(id.length===13){
-const dob=findDOB(raw);const year=dob?dob.split("/")[2]:"";if(year)id=year+id;
+  const text=normalizeDigits(raw);
+  const candidates=text.match(/(?<!\d)(?:\d{17}|\d{13}|\d{10})(?!\d)/g)||[];
+
+  // ১৭ ডিজিট থাকলে অপরিবর্তিত রাখবে
+  let id=candidates.find(x=>x.length===17);
+  if(id)return id;
+
+  // ১৩ ডিজিট হলে জন্মসাল যোগ করবে
+  id=candidates.find(x=>x.length===13);
+  if(id){
+    let year="";
+
+    const dob=findDOB(raw);
+    if(dob){
+      const parts=dob.split("/");
+      if(parts.length===3 && /^(19|20)\d{2}$/.test(parts[2])){
+        year=parts[2];
+      }
+    }
+
+    // DOB ফাংশনে না পেলে Date of Birth লেবেলের পাশে খুঁজবে
+    if(!year){
+      const lines=text.split(/\r?\n/);
+      for(let i=0;i<lines.length;i++){
+        if(/\bDate\s+of\s+Birth\b/i.test(lines[i]) &&
+           !/\bDate\s+of\s+Birth\s+In\s+Words?\b/i.test(lines[i])){
+          const area=lines.slice(i,i+3).join(" ");
+          const m=area.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
+          if(m){
+            const d=Number(m[1]),mo=Number(m[2]),y=Number(m[3]);
+            if(d>=1&&d<=31&&mo>=1&&mo<=12&&y>=1900&&y<=2100){
+              year=String(y);
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // জন্মসাল পাওয়া গেলে ১৭ ডিজিট, না পেলে মূল ১৩ ডিজিট
+    return year ? year+id : id;
+  }
+
+  // ১০ ডিজিট হলে অপরিবর্তিত রাখবে
+  id=candidates.find(x=>x.length===10);
+  return id||"";
 }
-return id;
-}
+
 function findBirthNumber(raw){
 const text=normalizeDigits(raw);
 const lines=text.split(/\r?\n/);
