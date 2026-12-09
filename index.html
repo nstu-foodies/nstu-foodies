@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Card Smart Entry</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:12px;background:#f1f5f9;color:#172033;font-family:Arial,"Noto Sans Bengali",sans-serif}
@@ -23,6 +24,7 @@ h3{font-size:17px;margin:0 0 12px}
 .green{background:#087f5b;color:white}
 .blue{background:#2563eb;color:white}
 .gray{background:#64748b;color:white}
+button:disabled{opacity:.6}
 input[type=file]{display:none}
 .preview-area{background:#e2e8f0;border-radius:9px;min-height:160px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:8px}
 #preview{max-width:100%;max-height:420px;object-fit:contain;display:none;transform-origin:center center}
@@ -46,16 +48,18 @@ input[type=file]{display:none}
 #count{font-size:13px;font-weight:bold;color:#087f5b}
 .small-note{font-size:12px;color:#64748b;line-height:1.6}
 @media(max-width:360px){
- body{padding:8px}
- .card{padding:10px}
- .field-row{grid-template-columns:minmax(0,1fr) 70px;gap:5px}
- .copy-btn{width:70px;min-width:70px;font-size:12px}
- .mode-buttons button{font-size:11px}
+body{padding:8px}
+.card{padding:10px}
+.field-row{grid-template-columns:minmax(0,1fr) 70px;gap:5px}
+.copy-btn{width:70px;min-width:70px;font-size:12px}
+.mode-buttons button{font-size:11px}
 }
 </style>
 </head>
+
 <body>
 <div class="container">
+
 <header>
 <h2>Family Card Smart Entry</h2>
 <p>ছবি থেকে তথ্য শনাক্ত করুন এবং প্রয়োজনীয় তথ্য কপি করুন</p>
@@ -72,32 +76,41 @@ input[type=file]{display:none}
 
 <div class="card">
 <h3>২. ছবি নির্বাচন করুন</h3>
+
 <input id="cameraInput" type="file" accept="image/*" capture="environment">
 <input id="galleryInput" type="file" accept="image/*">
+
 <div class="action-buttons">
 <button class="green" onclick="document.getElementById('cameraInput').click()">📷 ছবি তুলুন</button>
 <button class="blue" onclick="document.getElementById('galleryInput').click()">🖼️ গ্যালারি</button>
 </div>
+
 <div class="preview-area" style="margin-top:12px">
 <div id="placeholder" class="placeholder">এখানে নির্বাচিত ছবি দেখা যাবে</div>
 <img id="preview" alt="Document preview">
 </div>
+
 <div class="zoom-row">
 <span>Zoom</span>
 <input id="zoom" type="range" min="50" max="200" value="100">
 <span id="zoomValue">100%</span>
 </div>
+
 <div class="rotate-buttons">
 <button onclick="rotateImage(-90)">↶ 90°</button>
 <button onclick="rotateImage(90)">↷ 90°</button>
 <button onclick="rotateImage(180)">180°</button>
 <button onclick="resetImage()">Reset</button>
 </div>
+
 <div class="action-buttons">
 <button class="green" id="scanBtn" onclick="startOCR()">🔍 OCR চালু করুন</button>
 <button class="gray" onclick="clearAll()">সব মুছুন</button>
 </div>
-<div class="progress" id="progress"><div id="progressBar"></div></div>
+
+<div class="progress" id="progress">
+<div id="progressBar"></div>
+</div>
 <div id="status">ছবি নির্বাচন করে OCR চালু করুন।</div>
 </div>
 
@@ -114,7 +127,9 @@ input[type=file]{display:none}
 <button class="main-btn blue" style="width:100%;margin-top:9px" onclick="copyRaw()">OCR লেখা কপি করুন</button>
 </div>
 
-<p class="small-note">নোট: OCR ভুল করতে পারে। কপি করার আগে মূল NID বা জন্মসনদের সঙ্গে মিলিয়ে নিন। ছবি ব্রাউজারেই প্রসেস হয়; কোনো ডাটাবেজে পাঠানো হয় না।</p>
+<p class="small-note">
+নোট: OCR ভুল করতে পারে। কপি করার আগে মূল NID বা জন্মসনদের সঙ্গে মিলিয়ে নিন। ছবি ব্রাউজারেই প্রসেস হয়; কোনো ডাটাবেজে পাঠানো হয় না।
+</p>
 </div>
 
 <script>
@@ -125,436 +140,558 @@ let worker=null;
 let workerPromise=null;
 
 const definitions={
- verify:[["bn","বাংলা নাম"],["en","English Name"],["number","NID নম্বর"],["dob","জন্ম তারিখ"]],
- nid:[["bn","বাংলা নাম"],["en","English Name"],["father","পিতার নাম"],["mother","মাতার নাম"],["dob","জন্ম তারিখ"],["number","NID নম্বর"]],
- birth:[["bn","বাংলা নাম"],["en","English Name"],["father","পিতার নাম (বাংলা)"],["mother","মাতার নাম (বাংলা)"],["dob","জন্ম তারিখ"],["number","জন্ম নিবন্ধন নম্বর"]]
+verify:[["bn","বাংলা নাম"],["en","English Name"],["number","NID নম্বর"],["dob","জন্ম তারিখ"]],
+nid:[["bn","বাংলা নাম"],["en","English Name"],["father","পিতার নাম"],["mother","মাতার নাম"],["dob","জন্ম তারিখ"],["number","NID নম্বর"]],
+birth:[["bn","বাংলা নাম"],["en","English Name"],["father","পিতার নাম (বাংলা)"],["mother","মাতার নাম (বাংলা)"],["dob","জন্ম তারিখ"],["number","জন্ম নিবন্ধন নম্বর"]]
 };
 
 function setMode(mode){
- currentMode=mode;
- ["verify","nid","birth"].forEach(x=>{
-  document.getElementById(x+"Mode").classList.toggle("active",x===mode);
- });
- renderFields();
+currentMode=mode;
+["verify","nid","birth"].forEach(x=>{
+document.getElementById(x+"Mode").classList.toggle("active",x===mode);
+});
+renderFields();
 }
 
 function renderFields(){
- const box=document.getElementById("fields");
- box.innerHTML="";
- definitions[currentMode].forEach(([key,label])=>{
-  const div=document.createElement("div");
-  div.className="field";
-  div.innerHTML=`<label for="field_${key}">${label}</label>
-  <div class="field-row">
-  <input id="field_${key}" type="text" autocomplete="off" placeholder="${label} এখানে আসবে">
-  <button class="copy-btn" onclick="copyField('${key}',this)">কপি</button>
-  </div>`;
-  box.appendChild(div);
-  document.getElementById("field_"+key).addEventListener("input",updateCount);
- });
- updateCount();
+const box=document.getElementById("fields");
+box.innerHTML="";
+definitions[currentMode].forEach(([key,label])=>{
+const div=document.createElement("div");
+div.className="field";
+div.innerHTML=`
+<label for="field_${key}">${label}</label>
+<div class="field-row">
+<input id="field_${key}" type="text" autocomplete="off" placeholder="${label} এখানে আসবে">
+<button class="copy-btn" onclick="copyField('${key}',this)">কপি</button>
+</div>`;
+box.appendChild(div);
+document.getElementById("field_"+key).addEventListener("input",updateCount);
+});
+updateCount();
 }
 
 function updateCount(){
- let filled=0;
- definitions[currentMode].forEach(([key])=>{
-  const el=document.getElementById("field_"+key);
-  if(el){
-   el.classList.toggle("empty",!el.value.trim());
-   if(el.value.trim())filled++;
-  }
- });
- document.getElementById("count").textContent=filled+" / "+definitions[currentMode].length+" টি তথ্য পাওয়া গেছে";
+let filled=0;
+definitions[currentMode].forEach(([key])=>{
+const el=document.getElementById("field_"+key);
+if(el){
+el.classList.toggle("empty",!el.value.trim());
+if(el.value.trim())filled++;
+}
+});
+document.getElementById("count").textContent=filled+" / "+definitions[currentMode].length+" টি তথ্য পাওয়া গেছে";
 }
 
 async function copyText(text,button){
- if(!text)return;
- try{await navigator.clipboard.writeText(text);}
- catch(e){
-  const t=document.createElement("textarea");
-  t.value=text;document.body.appendChild(t);t.select();
-  document.execCommand("copy");t.remove();
- }
- if(button){
-  const old=button.textContent;
-  button.textContent="✓ কপি";
-  button.classList.add("done");
-  setTimeout(()=>{button.textContent=old;button.classList.remove("done");},1200);
- }
+if(!text)return;
+try{
+await navigator.clipboard.writeText(text);
+}catch(e){
+const t=document.createElement("textarea");
+t.value=text;
+document.body.appendChild(t);
+t.select();
+document.execCommand("copy");
+t.remove();
 }
+if(button){
+const old=button.textContent;
+button.textContent="✓ কপি";
+button.classList.add("done");
+setTimeout(()=>{
+button.textContent=old;
+button.classList.remove("done");
+},1200);
+}
+}
+
 function copyField(key,button){
- const el=document.getElementById("field_"+key);
- if(el)copyText(el.value,button);
+const el=document.getElementById("field_"+key);
+if(el)copyText(el.value,button);
 }
+
 function copyAll(){
- const lines=definitions[currentMode].map(([key,label])=>{
-  return label+"\t"+(document.getElementById("field_"+key)?.value||"");
- });
- copyText(lines.join("\n"));
+const lines=definitions[currentMode].map(([key,label])=>{
+return label+"\t"+(document.getElementById("field_"+key)?.value||"");
+});
+copyText(lines.join("\n"));
 }
-function copyRaw(){copyText(document.getElementById("rawText").value);}
+
+function copyRaw(){
+copyText(document.getElementById("rawText").value);
+}
 
 function clearAll(){
- selectedFile=null;rotation=0;
- document.getElementById("cameraInput").value="";
- document.getElementById("galleryInput").value="";
- document.getElementById("preview").src="";
- document.getElementById("preview").style.display="none";
- document.getElementById("placeholder").style.display="block";
- document.getElementById("rawText").value="";
- document.getElementById("zoom").value=100;
- document.getElementById("zoomValue").textContent="100%";
- applyTransform();renderFields();
- document.getElementById("status").textContent="নতুন ছবি নির্বাচন করুন।";
- document.getElementById("progress").style.display="none";
+selectedFile=null;
+rotation=0;
+document.getElementById("cameraInput").value="";
+document.getElementById("galleryInput").value="";
+document.getElementById("preview").src="";
+document.getElementById("preview").style.display="none";
+document.getElementById("placeholder").style.display="block";
+document.getElementById("rawText").value="";
+document.getElementById("zoom").value=100;
+document.getElementById("zoomValue").textContent="100%";
+applyTransform();
+renderFields();
+document.getElementById("status").textContent="নতুন ছবি নির্বাচন করুন।";
+document.getElementById("progress").style.display="none";
+document.getElementById("progressBar").style.width="0%";
 }
+
 function loadImage(file){
- if(!file)return;
- if(!file.type.startsWith("image/")){alert("একটি ছবি নির্বাচন করুন।");return;}
- selectedFile=file;rotation=0;
- const url=URL.createObjectURL(file);
- const img=document.getElementById("preview");
- img.onload=()=>{
-  img.style.display="block";
-  document.getElementById("placeholder").style.display="none";
-  applyTransform();URL.revokeObjectURL(url);
- };
- img.src=url;
- document.getElementById("status").textContent="ছবি প্রস্তুত। OCR চালু করুন।";
+if(!file)return;
+if(!file.type.startsWith("image/")){
+alert("একটি ছবি নির্বাচন করুন।");
+return;
 }
+selectedFile=file;
+rotation=0;
+const url=URL.createObjectURL(file);
+const img=document.getElementById("preview");
+img.onload=()=>{
+img.style.display="block";
+document.getElementById("placeholder").style.display="none";
+applyTransform();
+URL.revokeObjectURL(url);
+};
+img.src=url;
+document.getElementById("status").textContent="ছবি প্রস্তুত। OCR চালু করুন।";
+}
+
 document.getElementById("cameraInput").addEventListener("change",e=>loadImage(e.target.files[0]));
 document.getElementById("galleryInput").addEventListener("change",e=>loadImage(e.target.files[0]));
+
 document.getElementById("zoom").addEventListener("input",e=>{
- document.getElementById("zoomValue").textContent=e.target.value+"%";
- applyTransform();
+document.getElementById("zoomValue").textContent=e.target.value+"%";
+applyTransform();
 });
-function rotateImage(deg){rotation=(rotation+deg+360)%360;applyTransform();}
-function resetImage(){rotation=0;document.getElementById("zoom").value=100;document.getElementById("zoomValue").textContent="100%";applyTransform();}
+
+function rotateImage(deg){
+rotation=(rotation+deg+360)%360;
+applyTransform();
+}
+
+function resetImage(){
+rotation=0;
+document.getElementById("zoom").value=100;
+document.getElementById("zoomValue").textContent="100%";
+applyTransform();
+}
+
 function applyTransform(){
- const z=document.getElementById("zoom").value/100;
- document.getElementById("preview").style.transform=`rotate(${rotation}deg) scale(${z})`;
+const z=document.getElementById("zoom").value/100;
+document.getElementById("preview").style.transform=`rotate(${rotation}deg) scale(${z})`;
 }
 
 async function getWorker(){
- if(worker)return worker;
- if(workerPromise)return workerPromise;
- workerPromise=(async()=>{
-  const w=await Tesseract.createWorker("ben+eng",1,{
-   logger:m=>{
-    if(m.status==="recognizing text"){
-     const p=Math.round((m.progress||0)*100);
-     document.getElementById("progressBar").style.width=p+"%";
-     document.getElementById("status").textContent="OCR চলছে... "+p+"%";
-    }
-   }
-  });
-  await w.setParameters({preserve_interword_spaces:"1"});
-  worker=w;return w;
- })();
- try{return await workerPromise;}catch(e){workerPromise=null;throw e;}
+if(worker)return worker;
+if(workerPromise)return workerPromise;
+
+workerPromise=(async()=>{
+const w=await Tesseract.createWorker("ben+eng",1,{
+logger:m=>{
+if(m.status==="recognizing text"){
+const p=Math.round((m.progress||0)*100);
+document.getElementById("progressBar").style.width=p+"%";
+document.getElementById("status").textContent="OCR চলছে... "+p+"%";
+}
+}
+});
+await w.setParameters({preserve_interword_spaces:"1"});
+worker=w;
+return w;
+})();
+
+try{
+return await workerPromise;
+}catch(e){
+workerPromise=null;
+throw e;
+}
 }
 
 function makeCanvas(){
- const img=document.getElementById("preview");
- let w=img.naturalWidth,h=img.naturalHeight;
- const scale=Math.min(1,2200/Math.max(w,h));
- w=Math.round(w*scale);h=Math.round(h*scale);
- const c=document.createElement("canvas");
- c.width=(rotation%180===0)?w:h;
- c.height=(rotation%180===0)?h:w;
- const ctx=c.getContext("2d");
- ctx.translate(c.width/2,c.height/2);
- ctx.rotate(rotation*Math.PI/180);
- ctx.drawImage(img,-w/2,-h/2,w,h);
- const data=ctx.getImageData(0,0,c.width,c.height);
- for(let i=0;i<data.data.length;i+=4){
-  const d=data.data;
-  const g=.299*d[i]+.587*d[i+1]+.114*d[i+2];
-  const v=Math.max(0,Math.min(255,(g-128)*1.15+128));
-  d[i]=d[i+1]=d[i+2]=v;
- }
- ctx.putImageData(data,0,0);
- return c;
+const img=document.getElementById("preview");
+let w=img.naturalWidth,h=img.naturalHeight;
+const scale=Math.min(1,2200/Math.max(w,h));
+w=Math.round(w*scale);
+h=Math.round(h*scale);
+
+const c=document.createElement("canvas");
+c.width=(rotation%180===0)?w:h;
+c.height=(rotation%180===0)?h:w;
+
+const ctx=c.getContext("2d");
+ctx.translate(c.width/2,c.height/2);
+ctx.rotate(rotation*Math.PI/180);
+ctx.drawImage(img,-w/2,-h/2,w,h);
+
+const data=ctx.getImageData(0,0,c.width,c.height);
+for(let i=0;i<data.data.length;i+=4){
+const d=data.data;
+const g=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+const v=Math.max(0,Math.min(255,(g-128)*1.15+128));
+d[i]=d[i+1]=d[i+2]=v;
+}
+ctx.putImageData(data,0,0);
+return c;
 }
 
 async function startOCR(){
- if(!selectedFile){alert("আগে ছবি নির্বাচন করুন।");return;}
- const btn=document.getElementById("scanBtn");
- btn.disabled=true;btn.textContent="OCR চলছে...";
- document.getElementById("progress").style.display="block";
- document.getElementById("progressBar").style.width="0%";
- try{
-  const w=await getWorker();
-  const result=await w.recognize(makeCanvas());
-  const raw=result.data.text||"";
-  document.getElementById("rawText").value=raw;
-  extractInformation(raw);
-  document.getElementById("status").textContent="OCR সম্পন্ন হয়েছে। তথ্য যাচাই করুন।";
- }catch(e){
-  console.error(e);
-  document.getElementById("status").textContent="OCR সমস্যা: "+e.message;
- }finally{
-  btn.disabled=false;btn.textContent="🔍 OCR চালু করুন";
- }
+if(!selectedFile){
+alert("আগে ছবি নির্বাচন করুন।");
+return;
+}
+
+const btn=document.getElementById("scanBtn");
+btn.disabled=true;
+btn.textContent="OCR চলছে...";
+document.getElementById("progress").style.display="block";
+document.getElementById("progressBar").style.width="0%";
+
+try{
+const w=await getWorker();
+const result=await w.recognize(makeCanvas());
+const raw=result.data.text||"";
+document.getElementById("rawText").value=raw;
+extractInformation(raw);
+document.getElementById("status").textContent="OCR সম্পন্ন হয়েছে। তথ্য যাচাই করুন।";
+}catch(e){
+console.error(e);
+document.getElementById("status").textContent="OCR সমস্যা: "+e.message;
+}finally{
+btn.disabled=false;
+btn.textContent="🔍 OCR চালু করুন";
+}
 }
 
 /* ---------- TEXT CLEANING ---------- */
+
 function normalizeDigits(s){
- const map={"০":"0","১":"1","২":"2","৩":"3","৪":"4","৫":"5","৬":"6","৭":"7","৮":"8","৯":"9"};
- return s.replace(/[০-৯]/g,ch=>map[ch]);
+const map={"০":"0","১":"1","২":"2","৩":"3","৪":"4","৫":"5","৬":"6","৭":"7","৮":"8","৯":"9"};
+return s.replace(/[০-৯]/g,ch=>map[ch]);
 }
+
 function cleanLine(s){
- return s.replace(/\u200c|\u200d/g,"").replace(/[|_~=*]+/g," ")
- .replace(/[“”"'`]/g," ").replace(/\s+/g," ").trim();
+return s.replace(/\u200c|\u200d/g,"")
+.replace(/[|_~=*]+/g," ")
+.replace(/[“”"']/g," ")
+.replace(/\s+/g," ").trim();
 }
-function getLines(raw){return raw.split(/\r?\n/).map(cleanLine).filter(Boolean);}
+
+function getLines(raw){
+return raw.split(/\r?\n/).map(cleanLine).filter(Boolean);
+}
+
 function extractBengaliPart(line){
- const matches=line.match(/[\u0980-\u09FF][\u0980-\u09FF\sঃ়ািীুূৃেৈোৌ্ৎ।\-]*/g);
- return matches?matches.join(" ").replace(/\s+/g," ").trim():"";
+const matches=line.match(/[\u0980-\u09FF][\u0980-\u09FF\sঃ়ািীুূৃেৈোৌ্ৎ।\-]*/g);
+return matches?matches.join(" ").replace(/\s+/g," ").trim():"";
 }
+
+/* নাম পরিষ্কার এবং মো/মোছা-তে বিসর্গ যোগ */
 function cleanBengaliName(line){
- let s=extractBengaliPart(line);
- if(!s)return "";
- s=s.replace(/^(নাম|পিতা|পিতার নাম|মাতা|মাতার নাম)\s*/,"");
- s=s.replace(/^(রং|রঙ|লা|সা|চে|ই|এ|ও)\s+/,"");
- s=s.replace(/[।ঃ:;,.\-]+/g," ").replace(/\s+/g," ").trim();
- s=s.replace(/\s+(চে|লা|সা|গা)$/,"").trim();
- const bad=["গণপ্রজাতন্ত্রী বাংলাদেশ সরকার","জাতীয় পরিচয়পত্র","জাতীয় পরিচয়পত্র","বাংলাদেশ সরকার","বাংলাদেশী","বাংলাদেশ","জাতীয়তা","জন্ম তারিখ","নাম"];
- if(bad.some(x=>s.includes(x)))return "";
- if(s.length<3||s.length>55)return "";
- if(!/[\u0980-\u09FF]/.test(s))return "";
- return s;
+let s=extractBengaliPart(line);
+if(!s)return "";
+
+s=s.replace(/^(নাম|পিতা|পিতার নাম|মাতা|মাতার নাম)\s*/,"");
+s=s.replace(/^(রং|রঙ|লা|সা|চে|ই|এ|ও)\s+/,"");
+
+/* সাধারণ বিরামচিহ্ন সরাবে, কিন্তু বাংলা বিসর্গ ঃ রাখবে */
+s=s.replace(/[।:;,.\\-]+/g," ");
+s=s.replace(/\s+/g," ").trim();
+
+/* মোছা আগে ঠিক করতে হবে, তারপর মো */
+s=s.replace(/^মোছা(?:ঃ)?(?=\s|$)/,"মোছাঃ");
+s=s.replace(/^মো(?!ছা)(?:ঃ)?(?=\s|$)/,"মোঃ");
+
+s=s.replace(/\s+(চে|লা|সা|গা)$/,"").trim();
+
+const bad=[
+"গণপ্রজাতন্ত্রী বাংলাদেশ সরকার",
+"জাতীয় পরিচয়পত্র",
+"জাতীয় পরিচয়পত্র",
+"বাংলাদেশ সরকার",
+"বাংলাদেশী",
+"বাংলাদেশ",
+"জাতীয়তা",
+"জন্ম তারিখ",
+"নাম"
+];
+
+if(bad.some(x=>s.includes(x)))return "";
+if(s.length<3||s.length>55)return "";
+if(!/[\u0980-\u09FF]/.test(s))return "";
+return s;
 }
+
 function cleanEnglishName(line){
- let s=line.replace(/[^A-Za-z .'-]/g," ").replace(/\s+/g," ").trim();
- s=s.replace(/^Name\s*/i,"").trim();
- if(s.length<3||s.length>50)return "";
- if(!/[A-Za-z]{2}/.test(s))return "";
- if(/^(government|bangladesh|national|identity|card|date|birth|father|mother|male|female)$/i.test(s))return "";
- return s;
+let s=line.replace(/[^A-Za-z .'-]/g," ").replace(/\s+/g," ").trim();
+s=s.replace(/^Name\s*/i,"").trim();
+if(s.length<3||s.length>50)return "";
+if(!/[A-Za-z]{2}/.test(s))return "";
+if(/^(government|bangladesh|national|identity|card|date|birth|father|mother|male|female)$/i.test(s))return "";
+return s;
 }
 
 function findBanglaName(lines){
- for(let i=0;i<lines.length;i++){
-  if(/নাম/.test(lines[i])){
-   let same=cleanBengaliName(lines[i].replace(/নাম/g," "));
-   if(same)return same;
-   for(let j=i+1;j<Math.min(i+4,lines.length);j++){
-    let c=cleanBengaliName(lines[j]);
-    if(c)return c;
-   }
-  }
- }
- for(const line of lines){
-  const c=cleanBengaliName(line);
-  if(c&&/জহিরুল|ইসলাম/.test(c))return c;
- }
- for(const line of lines){
-  const c=cleanBengaliName(line);
-  if(c&&c.split(/\s+/).length>=2)return c;
- }
- return "";
+for(let i=0;i<lines.length;i++){
+if(/নাম/.test(lines[i])){
+let same=cleanBengaliName(lines[i].replace(/নাম/g," "));
+if(same)return same;
+
+for(let j=i+1;j<Math.min(i+4,lines.length);j++){
+let c=cleanBengaliName(lines[j]);
+if(c)return c;
+}
+}
+}
+
+for(const line of lines){
+const c=cleanBengaliName(line);
+if(c&&/জহিরুল|ইসলাম/.test(c))return c;
+}
+
+for(const line of lines){
+const c=cleanBengaliName(line);
+if(c&&c.split(/\s+/).length>=2)return c;
+}
+return "";
 }
 
 function findEnglishName(lines){
- for(let i=0;i<lines.length;i++){
-  if(/\bName\b/i.test(lines[i])){
-   let c=cleanEnglishName(lines[i].replace(/\bName\b/i," "));
-   if(c)return c.toUpperCase();
-   for(let j=i+1;j<Math.min(i+4,lines.length);j++){
-    c=cleanEnglishName(lines[j]);
-    if(c)return c.toUpperCase();
-   }
-  }
- }
- for(const line of lines){
-  const c=cleanEnglishName(line);
-  if(c&&/^[A-Z .'-]+$/.test(c)&&c.split(/\s+/).length>=2)return c.toUpperCase();
- }
- return "";
+for(let i=0;i<lines.length;i++){
+if(/\bName\b/i.test(lines[i])){
+let c=cleanEnglishName(lines[i].replace(/\bName\b/i," "));
+if(c)return c.toUpperCase();
+
+for(let j=i+1;j<Math.min(i+4,lines.length);j++){
+c=cleanEnglishName(lines[j]);
+if(c)return c.toUpperCase();
+}
+}
+}
+
+for(const line of lines){
+const c=cleanEnglishName(line);
+if(c&&/^[A-Z .'-]+$/.test(c)&&c.split(/\s+/).length>=2)return c.toUpperCase();
+}
+return "";
 }
 
 /* পিতা-মাতা শনাক্তকরণ */
 function findParentNames(lines,bnName){
- let father="",mother="";
- const candidates=[];
+let father="",mother="";
+const candidates=[];
 
- for(const line of lines){
-  const c=cleanBengaliName(line);
-  if(!c||c===bnName)continue;
-  if(c.split(/\s+/).length<2)continue;
-  if(!candidates.includes(c))candidates.push(c);
- }
+for(const line of lines){
+const c=cleanBengaliName(line);
+if(!c||c===bnName)continue;
+if(c.split(/\s+/).length<2)continue;
+if(!candidates.includes(c))candidates.push(c);
+}
 
- // লেবেল থাকলে সরাসরি খোঁজা
- for(let i=0;i<lines.length;i++){
-  if(/পিতা|পিতার|father|por|pita/i.test(lines[i])){
-   let c=cleanBengaliName(lines[i]);
-   if(c&&c!==bnName)father=c;
-   if(!father){
-    for(let j=i+1;j<Math.min(i+4,lines.length);j++){
-     c=cleanBengaliName(lines[j]);
-     if(c&&c!==bnName){father=c;break;}
-    }
-   }
-   if(father)break;
-  }
- }
+/* লেবেল থাকলে সরাসরি খোঁজা */
+for(let i=0;i<lines.length;i++){
+if(/পিতা|পিতার|father|por|pita/i.test(lines[i])){
+let c=cleanBengaliName(lines[i]);
+if(c&&c!==bnName)father=c;
 
- // Smart NID-তে পিতা লেবেল ভুল পড়লে মোঃ দিয়ে শুরু হওয়া নাম
- if(!father){
-  father=candidates.find(x=>/^মোঃ|^মো\.|^মো\s/.test(x))||"";
- }
+if(!father){
+for(let j=i+1;j<Math.min(i+4,lines.length);j++){
+c=cleanBengaliName(lines[j]);
+if(c&&c!==bnName){father=c;break;}
+}
+}
+if(father)break;
+}
+}
 
- // মাতা লেবেল পাওয়া গেলে
- for(let i=0;i<lines.length;i++){
-  if(/মাতা|মাতার|mother/i.test(lines[i])){
-   let c=cleanBengaliName(lines[i]);
-   if(c&&c!==bnName&&c!==father)mother=c;
-   if(!mother){
-    for(let j=i+1;j<Math.min(i+4,lines.length);j++){
-     c=cleanBengaliName(lines[j]);
-     if(c&&c!==bnName&&c!==father){mother=c;break;}
-    }
-   }
-   if(mother)break;
-  }
- }
+/* Smart NID-তে পিতার লেবেল ভুল পড়লে মোঃ/মোছাঃ দিয়ে শুরু হওয়া নাম */
+if(!father){
+father=candidates.find(x=>/^(মোঃ|মোছাঃ)/.test(x))||"";
+}
 
- // লেবেল হারিয়ে গেলে: পিতার নামের পরের উপযুক্ত নাম মাতার নাম
- if(!mother){
-  const remaining=candidates.filter(x=>x!==bnName&&x!==father);
-  if(remaining.length)mother=remaining[0];
- }
+/* মাতা লেবেল পাওয়া গেলে */
+for(let i=0;i<lines.length;i++){
+if(/মাতা|মাতার|mother/i.test(lines[i])){
+let c=cleanBengaliName(lines[i]);
+if(c&&c!==bnName&&c!==father)mother=c;
 
- return {father,mother};
+if(!mother){
+for(let j=i+1;j<Math.min(i+4,lines.length);j++){
+c=cleanBengaliName(lines[j]);
+if(c&&c!==bnName&&c!==father){mother=c;break;}
+}
+}
+if(mother)break;
+}
+}
+
+/* লেবেল হারিয়ে গেলে: পিতার নামের পরের উপযুক্ত নাম মাতার নাম */
+if(!mother){
+const remaining=candidates.filter(x=>x!==bnName&&x!==father);
+if(remaining.length)mother=remaining[0];
+}
+
+return {father,mother};
 }
 
 /* জন্মতারিখ */
 function findDOB(raw){
- const text=normalizeDigits(raw);
- let m=text.match(/\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{4})\b/i);
- if(m){
-  const months={jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
-  return m[1].padStart(2,"0")+"/"+months[m[2].slice(0,3).toLowerCase()]+"/"+m[3];
- }
- m=text.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})\b/);
- if(m)return m[1].padStart(2,"0")+"/"+m[2].padStart(2,"0")+"/"+m[3];
+const text=normalizeDigits(raw);
 
- // জন্মসনদের ইংরেজি কথায় লেখা তারিখ
- const words=text.toLowerCase();
- const dayWords={first:"01",second:"02",third:"03",fourth:"04",fifth:"05",sixth:"06",seventh:"07",eighth:"08",ninth:"09",tenth:"10",eleventh:"11",twelfth:"12",thirteenth:"13",fourteenth:"14",fifteenth:"15",sixteenth:"16",seventeenth:"17",eighteenth:"18",nineteenth:"19",twentieth:"20",twentyfirst:"21",twentysecond:"22",twentythird:"23",twentyfourth:"24",twentyfifth:"25",twentysixth:"26",twentyseventh:"27",twentyeighth:"28",twentyninth:"29",thirtieth:"30",thirtyfirst:"31"};
- const monthWords={january:"01",february:"02",march:"03",april:"04",may:"05",june:"06",july:"07",august:"08",september:"09",october:"10",november:"11",december:"12"};
- for(const [day,d] of Object.entries(dayWords)){
-  for(const [month,mo] of Object.entries(monthWords)){
-   const re=new RegExp("\\b"+day+"\\s+of\\s+"+month+"\\b");
-   if(re.test(words)){
-    const yearMatch=words.match(/two thousand\s+(\\w+(?:\\s+\\w+)?)/);
-    if(yearMatch){
-     const year=wordsToNumber(yearMatch[1]);
-     if(year)return d+"/"+mo+"/"+year;
-    }
-   }
-  }
- }
- return "";
+let m=text.match(/\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{4})\b/i);
+
+if(m){
+const months={jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
+return m[1].padStart(2,"0")+"/"+months[m[2].slice(0,3).toLowerCase()]+"/"+m[3];
 }
+
+m=text.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
+if(m)return m[1].padStart(2,"0")+"/"+m[2].padStart(2,"0")+"/"+m[3];
+
+/* জন্মসনদের ইংরেজি কথায় লেখা তারিখ */
+const words=text.toLowerCase();
+
+const dayWords={
+first:"01",second:"02",third:"03",fourth:"04",fifth:"05",
+sixth:"06",seventh:"07",eighth:"08",ninth:"09",tenth:"10",
+eleventh:"11",twelfth:"12",thirteenth:"13",fourteenth:"14",
+fifteenth:"15",sixteenth:"16",seventeenth:"17",eighteenth:"18",
+nineteenth:"19",twentieth:"20",twentyfirst:"21",twentysecond:"22",
+twentythird:"23",twentyfourth:"24",twentyfifth:"25",
+twentysixth:"26",twentyseventh:"27",twentyeighth:"28",
+twentyninth:"29",thirtieth:"30",thirtyfirst:"31"
+};
+
+const monthWords={
+january:"01",february:"02",march:"03",april:"04",may:"05",
+june:"06",july:"07",august:"08",september:"09",october:"10",
+november:"11",december:"12"
+};
+
+for(const [day,d] of Object.entries(dayWords)){
+for(const [month,mo] of Object.entries(monthWords)){
+const re=new RegExp("\\b"+day+"\\s+of\\s+"+month+"\\b");
+if(re.test(words)){
+const yearMatch=words.match(/two thousand\s+(\w+(?:\s+\w+)?)/);
+if(yearMatch){
+const year=wordsToNumber(yearMatch[1]);
+if(year)return d+"/"+mo+"/"+year;
+}
+}
+}
+}
+return "";
+}
+
 function wordsToNumber(s){
- const map={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30};
- let total=0;
- s.split(/\s+/).forEach(w=>{if(map[w])total+=map[w];});
- return total?String(2000+total):"";
+const map={
+one:1,two:2,three:3,four:4,five:5,six:6,
+seven:7,eight:8,nine:9,ten:10,eleven:11,
+twelve:12,thirteen:13,fourteen:14,fifteen:15,
+sixteen:16,seventeen:17,eighteen:18,nineteen:19,
+twenty:20,thirty:30
+};
+let total=0;
+s.split(/\s+/).forEach(w=>{
+if(map[w])total+=map[w];
+});
+return total?String(2000+total):"";
 }
 
-/* NID নম্বর: একই লাইনের সব digit group একত্র করা */
+/* NID নম্বর */
 function findIDNumber(raw){
- const lines=normalizeDigits(raw).split(/\r?\n/);
- const candidates=[];
+const lines=normalizeDigits(raw).split(/\r?\n/);
+const candidates=[];
 
- for(let i=0;i<lines.length;i++){
-  const line=lines[i];
-  if(/date of birth|জন্ম তারিখ|date of registration|date of issue|issuance/i.test(line))continue;
-  if(/\b(?:19|20)\d{2}\b/.test(line)&&/birth|date/i.test(line))continue;
+for(let i=0;i<lines.length;i++){
+const line=lines[i];
 
-  const groups=line.match(/\d+/g)||[];
-  if(!groups.length)continue;
+if(/date of birth|জন্ম তারিখ|date of registration|date of issue|issuance/i.test(line))continue;
+if(/\b(?:19|20)\d{2}\b/.test(line)&&/birth|date/i.test(line))continue;
 
-  const joined=groups.join("");
-  if([10,13,17].includes(joined.length)){
-   candidates.push(joined);
-  }
+const groups=line.match(/\d+/g)||[];
+if(!groups.length)continue;
 
-  // পাশাপাশি ২-৪টি digit group একত্র করে পরীক্ষা
-  for(let start=0;start<groups.length;start++){
-   let value="";
-   for(let end=start;end<Math.min(start+4,groups.length);end++){
-    value+=groups[end];
-    if([10,13,17].includes(value.length))candidates.push(value);
-   }
-  }
- }
+const joined=groups.join("");
+if([10,13,17].includes(joined.length))candidates.push(joined);
 
- // OCR-এ নম্বর নিচের একাধিক লাইনে ভেঙে গেলে
- for(let i=0;i<lines.length;i++){
-  const area=lines.slice(i,i+2).filter(x=>!(/date of birth|জন্ম তারিখ|date of registration|issuance/i.test(x))).join(" ");
-  const groups=area.match(/\d+/g)||[];
-  const joined=groups.join("");
-  if([10,13,17].includes(joined.length))candidates.push(joined);
- }
+for(let start=0;start<groups.length;start++){
+let value="";
+for(let end=start;end<Math.min(start+4,groups.length);end++){
+value+=groups[end];
+if([10,13,17].includes(value.length))candidates.push(value);
+}
+}
+}
 
- // NID-তে সাধারণত ১০, ১৩ অথবা ১৭ digit
- let id=candidates.find(x=>x.length===10)||candidates.find(x=>x.length===13)||candidates.find(x=>x.length===17)||"";
+/* নম্বর একাধিক লাইনে ভেঙে গেলে */
+for(let i=0;i<lines.length;i++){
+const area=lines.slice(i,i+2)
+.filter(x=>!(/date of birth|জন্ম তারিখ|date of registration|issuance/i.test(x)))
+.join(" ");
 
- if(id.length===13){
-  const dob=findDOB(raw);
-  const year=dob?dob.split("/")[2]:"";
-  if(year)id=year+id;
- }
- return id;
+const groups=area.match(/\d+/g)||[];
+const joined=groups.join("");
+if([10,13,17].includes(joined.length))candidates.push(joined);
+}
+
+let id=candidates.find(x=>x.length===10)||
+candidates.find(x=>x.length===13)||
+candidates.find(x=>x.length===17)||"";
+
+if(id.length===13){
+const dob=findDOB(raw);
+const year=dob?dob.split("/")[2]:"";
+if(year)id=year+id;
+}
+return id;
 }
 
 function findBirthNumber(raw){
- const text=normalizeDigits(raw);
- const lines=text.split(/\r?\n/);
+const text=normalizeDigits(raw);
+const lines=text.split(/\r?\n/);
 
- for(let i=0;i<lines.length;i++){
-  if(/Birth Registration|নিবন্ধন নম্বর|জন্ম নিবন্ধন/i.test(lines[i])){
-   const area=lines.slice(i,i+4).join(" ");
-   const digits=area.replace(/[^0-9]/g,"");
-   const match=digits.match(/\d{17}/);
-   if(match)return match[0];
-  }
- }
- const all=text.match(/\d{17}/g)||[];
- return all[0]||"";
+for(let i=0;i<lines.length;i++){
+if(/Birth Registration|নিবন্ধন নম্বর|জন্ম নিবন্ধন/i.test(lines[i])){
+const area=lines.slice(i,i+4).join(" ");
+const digits=area.replace(/[^0-9]/g,"");
+const match=digits.match(/\d{17}/);
+if(match)return match[0];
+}
+}
+const all=text.match(/\d{17}/g)||[];
+return all[0]||"";
 }
 
 function extractInformation(raw){
- const lines=getLines(raw);
- const bn=findBanglaName(lines);
- const en=findEnglishName(lines);
- const dob=findDOB(raw);
+const lines=getLines(raw);
+const bn=findBanglaName(lines);
+const en=findEnglishName(lines);
+const dob=findDOB(raw);
 
- setField("bn",bn);
- setField("en",en);
- setField("dob",dob);
+setField("bn",bn);
+setField("en",en);
+setField("dob",dob);
 
- if(currentMode==="birth"){
-  const p=findParentNames(lines,bn);
-  setField("father",p.father);
-  setField("mother",p.mother);
-  setField("number",findBirthNumber(raw));
- }else{
-  const p=findParentNames(lines,bn);
-  setField("father",p.father);
-  setField("mother",p.mother);
-  setField("number",findIDNumber(raw));
- }
- updateCount();
+const p=findParentNames(lines,bn);
+setField("father",p.father);
+setField("mother",p.mother);
+
+if(currentMode==="birth"){
+setField("number",findBirthNumber(raw));
+}else{
+setField("number",findIDNumber(raw));
 }
+updateCount();
+}
+
 function setField(key,value){
- const el=document.getElementById("field_"+key);
- if(el&&value)el.value=value;
+const el=document.getElementById("field_"+key);
+if(el&&value)el.value=value;
 }
 
 renderFields();
