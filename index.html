@@ -6,17 +6,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Family Card Smart Entry</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f1f5f9;font-family:Arial,"Noto Sans Bengali",sans-serif;color:#172033}
-header{background:linear-gradient(120deg,#087b50,#0ca678);color:white;padding:22px 15px;text-align:center}
+body{
+ margin:0;background:#f1f5f9;
+ font-family:Arial,"Noto Sans Bengali",sans-serif;
+ color:#172033
+}
+header{
+ background:linear-gradient(120deg,#087b50,#0ca678);
+ color:white;padding:23px 15px;text-align:center
+}
 header h2{margin:0 0 7px;font-size:23px}
 header p{margin:0;font-size:13px}
 .container{max-width:760px;margin:18px auto;padding:0 12px 35px}
-.panel{background:white;border-radius:15px;padding:17px;margin-bottom:15px;box-shadow:0 3px 14px #0000000c}
+.panel{
+ background:white;border-radius:15px;padding:17px;
+ margin-bottom:15px;box-shadow:0 3px 14px #0000000c
+}
 h3{font-size:17px;margin:0 0 13px}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-button{border:0;border-radius:9px;padding:12px 9px;font-size:14px;font-weight:bold;cursor:pointer}
+button{
+ border:0;border-radius:9px;padding:12px 9px;
+ font-size:14px;font-weight:bold;cursor:pointer
+}
+button:disabled{opacity:.6;cursor:wait}
 .mode{background:#e5eee9;color:#176344}
 .mode.active{background:#087b50;color:white}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
@@ -24,26 +39,58 @@ button{border:0;border-radius:9px;padding:12px 9px;font-size:14px;font-weight:bo
 .secondary{background:#e8eef5;color:#26374a}
 .danger{background:#fff0ed;color:#b42318}
 input[type=file]{display:none}
-#previewBox{display:none;text-align:center;background:#f1f5f9;border-radius:10px;padding:12px;margin-top:12px;overflow:hidden}
+
+#previewBox{
+ display:none;text-align:center;background:#f1f5f9;
+ border-radius:10px;padding:12px;margin-top:12px;overflow:hidden
+}
 #preview{max-width:100%;max-height:420px;transform-origin:center;object-fit:contain}
 .controls{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;justify-content:center}
 .controls button{padding:9px 12px}
 input[type=range]{width:100%;margin-top:8px}
+
 #status{font-size:13px;color:#087b50;margin-top:12px;line-height:1.6}
 .progress{height:7px;background:#e5e7eb;border-radius:10px;overflow:hidden;margin-top:8px}
 #progressBar{height:100%;width:0;background:#0ca678;transition:width .2s}
-.field{margin:12px 0}
-.field label{display:block;font-size:14px;font-weight:bold;margin-bottom:6px}
-.field input{width:100%;padding:12px;border:1px solid #ccd5df;border-radius:8px;font-size:15px}
-.copy{background:#e7f5ed;color:#087b50;padding:8px 12px;margin-top:6px}
-.field small{color:#64748b;font-size:11px}
-#rawText{width:100%;min-height:190px;border:1px solid #ccd5df;border-radius:8px;padding:10px;font-size:13px;line-height:1.6}
+
+.field{margin:15px 0}
+.field label{display:block;font-size:14px;font-weight:bold;margin-bottom:7px}
+.field-row{display:flex;align-items:center;gap:8px}
+.field-row input{
+ flex:1;min-width:0;width:100%;height:45px;
+ padding:11px;border:1px solid #ccd5df;
+ border-radius:9px;font-size:15px;background:white
+}
+.field-row input:focus{outline:2px solid #a7e5c8;border-color:#087b50}
+.field.empty input{background:#fffaf0;border-color:#f0d58c}
+.copy{
+ flex-shrink:0;min-width:76px;height:45px;
+ padding:9px 10px;background:#087b50;color:white;
+ margin:0;font-size:13px
+}
+.copy.done{background:#15803d}
+.field small{display:block;color:#64748b;font-size:11px;margin-top:5px}
+#fieldCount{
+ background:#e7f5ed;color:#087b50;border-radius:8px;
+ padding:10px;font-size:13px;margin-bottom:12px
+}
+#rawText{
+ width:100%;min-height:190px;border:1px solid #ccd5df;
+ border-radius:8px;padding:10px;font-size:13px;line-height:1.6
+}
 .note{font-size:12px;color:#64748b;line-height:1.6}
-#resultFields{margin-top:8px}
-@media(max-width:430px){.modes button{font-size:12px;padding:11px 4px}}
+@media(max-width:380px){
+ .copy{min-width:62px;font-size:12px;padding:8px 6px}
+ .field-row{gap:5px}
+ .field-row input{font-size:14px}
+ .panel{padding:13px}
+ .modes button{font-size:11px}
+}
 </style>
 </head>
+
 <body>
+
 <header>
 <h2>Family Card Smart Entry</h2>
 <p>ডকুমেন্ট থেকে তথ্য শনাক্ত ও সহজে কপি করুন</p>
@@ -62,21 +109,25 @@ input[type=range]{width:100%;margin-top:8px}
 
 <div class="panel">
 <h3>২. ছবি নির্বাচন করুন</h3>
+
 <div class="actions">
 <button class="action" id="cameraBtn">📷 ক্যামেরা</button>
 <button class="action" id="galleryBtn">🖼️ গ্যালারি</button>
 </div>
+
 <input type="file" id="cameraInput" accept="image/*" capture="environment">
 <input type="file" id="galleryInput" accept="image/*">
 
 <div id="previewBox">
 <img id="preview" alt="Document preview">
+
 <div class="controls">
 <button class="secondary" id="leftBtn">↶ ৯০° বামে</button>
 <button class="secondary" id="rightBtn">↷ ৯০° ডানে</button>
 <button class="secondary" id="flipBtn">১৮০°</button>
 <button class="danger" id="resetBtn">রিসেট</button>
 </div>
+
 <div style="margin-top:12px;text-align:left;font-size:13px">ছবি জুম</div>
 <input type="range" id="zoom" min="1" max="2.5" step=".1" value="1">
 </div>
@@ -85,14 +136,21 @@ input[type=range]{width:100%;margin-top:8px}
 <button class="action" id="ocrBtn">🔍 তথ্য শনাক্ত করুন</button>
 <button class="secondary" id="clearBtn">ছবি মুছুন</button>
 </div>
+
 <div id="status">প্রথমে NID অথবা জন্মনিবন্ধনের ছবি নির্বাচন করুন।</div>
 <div class="progress"><div id="progressBar"></div></div>
-<p class="note">প্রথমবার OCR চালাতে ভাষার ডেটা ইন্টারনেট থেকে লোড হতে পারে। আপনার ছবি কোনো ডেটাবেজে সংরক্ষণ করা হয় না; OCR আপনার ব্রাউজারেই চলে।</p>
+
+<p class="note">
+প্রথমবার OCR চালাতে ভাষার ডেটা ইন্টারনেট থেকে লোড হতে পারে।
+আপনার ছবি কোনো ডেটাবেজে সংরক্ষণ করা হয় না; OCR আপনার ব্রাউজারেই চলে।
+</p>
 </div>
 
 <div class="panel">
 <h3>৩. শনাক্ত করা তথ্য</h3>
+<div id="fieldCount">এখনো কোনো তথ্য শনাক্ত হয়নি।</div>
 <div id="resultFields"></div>
+
 <div class="actions">
 <button class="action" id="copyAll">সব তথ্য কপি</button>
 <button class="secondary" id="clearFields">সব ঘর খালি করুন</button>
@@ -102,9 +160,10 @@ input[type=range]{width:100%;margin-top:8px}
 <div class="panel">
 <h3>৪. OCR-এর কাঁচা লেখা</h3>
 <textarea id="rawText" placeholder="ছবি থেকে শনাক্ত করা সম্পূর্ণ লেখা এখানে দেখা যাবে..."></textarea>
+
 <div class="actions">
 <button class="secondary" id="copyRaw">OCR লেখা কপি</button>
-<button class="secondary" id="extractAgain">লেখা থেকে আবার তথ্য বসান</button>
+<button class="secondary" id="extractAgain">আবার তথ্য বসান</button>
 </div>
 </div>
 
@@ -112,6 +171,7 @@ input[type=range]{width:100%;margin-top:8px}
 
 <script>
 const $=id=>document.getElementById(id);
+
 let mode="verify";
 let selectedFile=null;
 let rotation=0;
@@ -147,30 +207,69 @@ birth:[
 function setStatus(message){$("status").textContent=message}
 function setProgress(value){$("progressBar").style.width=value+"%"}
 
+function updateCount(){
+const all=Object.values(fields);
+const filled=all.filter(input=>input.value.trim()).length;
+const total=all.length;
+
+$("fieldCount").textContent=
+`${total}টির মধ্যে ${filled}টি তথ্য পাওয়া গেছে। ${total-filled}টি ঘর খালি আছে।`;
+
+all.forEach(input=>{
+const wrap=input.closest(".field");
+if(wrap)wrap.classList.toggle("empty",!input.value.trim());
+});
+}
+
 function renderFields(){
 $("resultFields").innerHTML="";
 fields={};
+
 definitions[mode].forEach(([key,label])=>{
 const wrap=document.createElement("div");
 wrap.className="field";
+
 const lab=document.createElement("label");
 lab.textContent=label;
+
+const row=document.createElement("div");
+row.className="field-row";
+
 const input=document.createElement("input");
 input.type="text";
 input.id="field_"+key;
 input.placeholder=label+" এখানে আসবে";
 input.autocomplete="off";
 fields[key]=input;
+
+input.addEventListener("input",updateCount);
+
 const copy=document.createElement("button");
 copy.className="copy";
-copy.textContent="কপি করুন";
 copy.type="button";
-copy.addEventListener("click",()=>copyText(input.value));
+copy.textContent="কপি";
+
+copy.addEventListener("click",async()=>{
+const success=await copyText(input.value);
+if(success){
+copy.textContent="✓";
+copy.classList.add("done");
+setTimeout(()=>{
+copy.textContent="কপি";
+copy.classList.remove("done");
+},1300);
+}
+});
+
 const small=document.createElement("small");
 small.textContent="তথ্য যাচাই করে প্রয়োজনে সংশোধন করুন।";
-wrap.append(lab,input,document.createElement("br"),copy,document.createElement("br"),small);
+
+row.append(input,copy);
+wrap.append(lab,row,small);
 $("resultFields").appendChild(wrap);
 });
+
+updateCount();
 }
 
 document.querySelectorAll(".mode").forEach(btn=>{
@@ -179,6 +278,7 @@ document.querySelectorAll(".mode").forEach(b=>b.classList.remove("active"));
 btn.classList.add("active");
 mode=btn.dataset.mode;
 renderFields();
+
 if($("rawText").value.trim())extractData($("rawText").value);
 });
 });
@@ -191,10 +291,16 @@ $("galleryInput").addEventListener("change",e=>loadFile(e.target.files[0]));
 
 function loadFile(file){
 if(!file)return;
-if(!file.type.startsWith("image/")){setStatus("অনুগ্রহ করে ছবির ফাইল নির্বাচন করুন।");return}
+
+if(!file.type.startsWith("image/")){
+setStatus("অনুগ্রহ করে ছবির ফাইল নির্বাচন করুন।");
+return;
+}
+
 selectedFile=file;
 rotation=0;
 $("zoom").value=1;
+
 const reader=new FileReader();
 reader.onload=e=>{
 $("preview").src=e.target.result;
@@ -203,12 +309,15 @@ updatePreview();
 setStatus("ছবি প্রস্তুত। এখন তথ্য শনাক্ত করুন।");
 setProgress(0);
 };
+
 reader.readAsDataURL(file);
 }
 
 function updatePreview(){
-$("preview").style.transform=`rotate(${rotation}deg) scale(${$("zoom").value})`;
+$("preview").style.transform=
+`rotate(${rotation}deg) scale(${$("zoom").value})`;
 }
+
 $("zoom").addEventListener("input",updatePreview);
 $("leftBtn").onclick=()=>{rotation=(rotation-90+360)%360;updatePreview()};
 $("rightBtn").onclick=()=>{rotation=(rotation+90)%360;updatePreview()};
@@ -229,17 +338,22 @@ setStatus("ছবি মুছে ফেলা হয়েছে।");
 function makeCanvas(){
 return new Promise((resolve,reject)=>{
 const img=new Image();
+
 img.onload=()=>{
 const canvas=document.createElement("canvas");
 const ctx=canvas.getContext("2d");
 const sideways=Math.abs(rotation%180)===90;
+
 canvas.width=sideways?img.height:img.width;
 canvas.height=sideways?img.width:img.height;
+
 ctx.translate(canvas.width/2,canvas.height/2);
 ctx.rotate(rotation*Math.PI/180);
 ctx.drawImage(img,-img.width/2,-img.height/2);
+
 resolve(canvas);
 };
+
 img.onerror=reject;
 img.src=$("preview").src;
 });
@@ -248,40 +362,59 @@ img.src=$("preview").src;
 async function getWorker(){
 if(worker)return worker;
 if(workerPromise)return workerPromise;
+
 workerPromise=(async()=>{
 const w=await Tesseract.createWorker("ben+eng",1,{
 logger:m=>{
 if(m.status==="recognizing text"){
-setProgress(Math.round((m.progress||0)*100));
-setStatus("ছবি থেকে লেখা পড়া হচ্ছে... "+Math.round((m.progress||0)*100)+"%");
+const p=Math.round((m.progress||0)*100);
+setProgress(p);
+setStatus("ছবি থেকে লেখা পড়া হচ্ছে... "+p+"%");
 }
 }
 });
+
 await w.setParameters({
 preserve_interword_spaces:"1"
 });
+
 worker=w;
 return w;
 })();
+
 try{return await workerPromise}
-catch(e){workerPromise=null;throw e}
+catch(e){
+workerPromise=null;
+throw e;
+}
 }
 
 $("ocrBtn").onclick=async()=>{
-if(!selectedFile){setStatus("আগে ক্যামেরা বা গ্যালারি থেকে ছবি নির্বাচন করুন।");return}
+if(!selectedFile){
+setStatus("আগে ক্যামেরা বা গ্যালারি থেকে ছবি নির্বাচন করুন।");
+return;
+}
+
 $("ocrBtn").disabled=true;
 $("ocrBtn").textContent="অপেক্ষা করুন...";
 setProgress(0);
+
 try{
 setStatus("OCR প্রস্তুত করা হচ্ছে...");
+
 const canvas=await makeCanvas();
 const w=await getWorker();
 const result=await w.recognize(canvas);
 const text=result.data.text||"";
+
 $("rawText").value=text;
 extractData(text);
+
 setProgress(100);
-setStatus(text.trim()?"OCR সম্পন্ন। শনাক্ত করা তথ্যগুলো যাচাই করুন।":"কোনো লেখা শনাক্ত হয়নি। পরিষ্কার ছবি দিয়ে আবার চেষ্টা করুন।");
+setStatus(text.trim()?
+"OCR সম্পন্ন। শনাক্ত করা তথ্যগুলো যাচাই করুন।":
+"কোনো লেখা শনাক্ত হয়নি। পরিষ্কার ছবি দিয়ে আবার চেষ্টা করুন।");
+
 }catch(e){
 console.error(e);
 setStatus("OCR চালাতে সমস্যা হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।");
@@ -291,171 +424,326 @@ $("ocrBtn").textContent="🔍 তথ্য শনাক্ত করুন";
 }
 };
 
-function clean(s){
-return (s||"").replace(/[：]/g,":").replace(/\u200c|\u200d/g,"").trim();
+/* বাংলা অঙ্ক থেকে ইংরেজি অঙ্ক */
+function englishDigits(s){
+const bn="০১২৩৪৫৬৭৮৯";
+return (s||"").replace(/[০-৯]/g,d=>String(bn.indexOf(d)));
 }
+
+function clean(s){
+return englishDigits((s||"")
+.replace(/[：]/g,":")
+.replace(/\u200c|\u200d/g,"")
+.replace(/[|]/g," ")
+).trim();
+}
+
 function linesOf(text){
 return clean(text).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 }
+
 function hasBangla(s){return /[\u0980-\u09FF]/.test(s)}
 function hasEnglish(s){return /[A-Za-z]/.test(s)}
-function digits(s){return (s||"").replace(/\D/g,"")}
-function normalizeDate(s){
-if(!s)return "";
-let x=s.trim();
-let m=x.match(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})\b/);
-if(m)return `${m[1].padStart(2,"0")}/${m[2].padStart(2,"0")}/${m[3]}`;
-m=x.match(/\b(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})\b/);
-if(m)return `${m[3].padStart(2,"0")}/${m[2].padStart(2,"0")}/${m[1]}`;
-const months={january:"01",jan:"01",february:"02",feb:"02",march:"03",mar:"03",april:"04",apr:"04",may:"05",june:"06",jun:"06",july:"07",jul:"07",august:"08",aug:"08",september:"09",sep:"09",october:"10",oct:"10",november:"11",nov:"11",december:"12",dec:"12"};
-m=x.match(/\b(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\b/);
-if(m&&months[m[2].toLowerCase()])return `${m[1].padStart(2,"0")}/${months[m[2].toLowerCase()]}/${m[3]}`;
-return "";
+function digits(s){return englishDigits(s||"").replace(/\D/g,"")}
+
+function isLabel(s){
+return /নাম|পিতা|মাতা|father|mother|\bname\b|nationality|জাতীয়তা|জন্ম|birth|date|ঠিকানা|address|sex|লিঙ্গ|number|নম্বর|registration|নিবন্ধন|ইস্যু|issuance|স্থান/i.test(s);
 }
-function getLabeledValue(lines,patterns,language){
+
+function valueAfterLabel(line,pattern){
+const match=line.match(pattern);
+if(!match)return "";
+return line.slice(match.index+match[0].length)
+.replace(/^[\s:：\-–]+/,"").trim();
+}
+
+function findValue(lines,patterns,language){
 for(let i=0;i<lines.length;i++){
 const line=lines[i];
-if(!patterns.some(p=>p.test(line)))continue;
-let after=line.replace(/^.*?(?:নাম|Name|পিতা|মাতা|Father|Mother)\s*[:：]?\s*/i,"").trim();
-if(after && (language==="bn"?hasBangla(after):hasEnglish(after))){
-after=after.replace(/^(?:[:：\-])\s*/,"");
-if(language==="bn")after=after.replace(/[A-Za-z].*$/,"").trim();
-else after=after.replace(/[\u0980-\u09FF].*$/,"").trim();
-if(after && !/জাতীয়তা|nationality|address|ঠিকানা/i.test(after))return after;
+let matched=null;
+
+for(const pattern of patterns){
+if(pattern.test(line)){
+matched=pattern;
+break;
 }
-for(let j=i+1;j<Math.min(i+4,lines.length);j++){
-const v=lines[j];
-if(isLabel(v))break;
-if(language==="bn"&&hasBangla(v)&&!/জাতীয়তা|ঠিকানা/.test(v))return v.replace(/^[:：\-]\s*/,"").trim();
-if(language==="en"&&hasEnglish(v)&&!/nationality|address|date|number/i.test(v))return v.replace(/^[:：\-]\s*/,"").trim();
+}
+
+if(!matched)continue;
+
+let value=valueAfterLabel(line,matched);
+
+if(value){
+if(language==="bn" && hasBangla(value)){
+value=value.replace(/[A-Za-z].*$/,"").trim();
+if(value && !isLabel(value))return value;
+}
+
+if(language==="en" && hasEnglish(value)){
+value=value.replace(/[\u0980-\u09FF].*$/,"").trim();
+if(value && !isLabel(value))return value;
+}
+}
+
+for(let j=i+1;j<Math.min(i+5,lines.length);j++){
+const next=lines[j];
+
+if(isLabel(next))break;
+
+if(language==="bn" && hasBangla(next)){
+const v=next.replace(/^[\s:：\-–]+/,"").trim();
+if(v && !/জাতীয়তা|ঠিকানা|জন্মস্থান/.test(v))return v;
+}
+
+if(language==="en" && hasEnglish(next)){
+const v=next.replace(/^[\s:：\-–]+/,"").trim();
+if(v && !/nationality|address|date|number|place of birth/i.test(v))return v;
+}
 }
 }
 return "";
 }
-function isLabel(s){
-return /(নাম|পিতা|মাতা|father|mother|name|nationality|জাতীয়তা|জন্ম|birth|date|ঠিকানা|address|sex|লিঙ্গ|number|নম্বর|registration|নিবন্ধন)/i.test(s);
+
+function normalizeDate(s){
+if(!s)return "";
+const x=englishDigits(s);
+
+let m=x.match(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})\b/);
+if(m)return `${m[1].padStart(2,"0")}/${m[2].padStart(2,"0")}/${m[3]}`;
+
+m=x.match(/\b(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})\b/);
+if(m)return `${m[3].padStart(2,"0")}/${m[2].padStart(2,"0")}/${m[1]}`;
+
+const months={
+january:"01",jan:"01",february:"02",feb:"02",
+march:"03",mar:"03",april:"04",apr:"04",may:"05",
+june:"06",jun:"06",july:"07",jul:"07",
+august:"08",aug:"08",september:"09",sep:"09",
+october:"10",oct:"10",november:"11",nov:"11",
+december:"12",dec:"12"
+};
+
+m=x.match(/\b(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\b/);
+if(m && months[m[2].toLowerCase()]){
+return `${m[1].padStart(2,"0")}/${months[m[2].toLowerCase()]}/${m[3]}`;
 }
+
+return "";
+}
+
 function findDate(lines){
 for(let i=0;i<lines.length;i++){
-const l=lines[i];
-if(/date\s*of\s*birth|জন্ম\s*তারিখ|তারিখ\s*জন্ম/i.test(l)){
-const same=normalizeDate(l);
-if(same)return same;
+const line=lines[i];
+
+if(/date\s*of\s*registration|date\s*of\s*issuance|নিবন্ধনের\s*তারিখ|ইস্যুর\s*তারিখ/i.test(line))continue;
+
+if(/date\s*of\s*birth|জন্ম\s*তারিখ/i.test(line)){
+let d=normalizeDate(line);
+if(d)return d;
+
 for(let j=i+1;j<Math.min(i+4,lines.length);j++){
 if(/date\s*of\s*registration|date\s*of\s*issuance|নিবন্ধনের\s*তারিখ|ইস্যুর\s*তারিখ/i.test(lines[j]))break;
-const d=normalizeDate(lines[j]);
+d=normalizeDate(lines[j]);
 if(d)return d;
 }
 }
 }
 return "";
 }
+
 function findBirthDateWord(lines){
+const ordinals={
+first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,
+seventh:7,eighth:8,ninth:9,tenth:10,eleventh:11,
+twelfth:12,thirteenth:13,fourteenth:14,fifteenth:15,
+sixteenth:16,seventeenth:17,eighteenth:18,nineteenth:19,
+twentieth:20,"twenty-first":21,"twenty-second":22,
+"twenty-third":23,"twenty-fourth":24,"twenty-fifth":25,
+"twenty-sixth":26,"twenty-seventh":27,"twenty-eighth":28,
+"twenty-ninth":29,thirtieth:30,"thirty-first":31
+};
+
+const months={
+january:"01",february:"02",march:"03",april:"04",
+may:"05",june:"06",july:"07",august:"08",
+september:"09",october:"10",november:"11",december:"12"
+};
+
 for(let i=0;i<lines.length;i++){
-if(/date\s*of\s*birth\s*in\s*word/i.test(lines[i])){
-const combined=lines.slice(i,i+3).join(" ");
-const m=combined.match(/\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|twenty[- ]first|twenty[- ]second|twenty[- ]third|twenty[- ]fourth|twenty[- ]fifth|twenty[- ]sixth|twenty[- ]seventh|twenty[- ]eighth|twenty[- ]ninth|thirtieth|thirty[- ]first)\s+of\s+([A-Za-z]+)\s+.*?(\d{4})/i);
+if(!/date\s*of\s*birth\s*in\s*word/i.test(lines[i]))continue;
+
+const combined=lines.slice(i,i+4).join(" ").toLowerCase();
+
+const m=combined.match(/\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|twenty[- ]first|twenty[- ]second|twenty[- ]third|twenty[- ]fourth|twenty[- ]fifth|twenty[- ]sixth|twenty[- ]seventh|twenty[- ]eighth|twenty[- ]ninth|thirtieth|thirty[- ]first)\s+of\s+([a-z]+)\s+.*?(\d{4})/i);
+
 if(m){
-const ord={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10,eleventh:11,twelfth:12,thirteenth:13,fourteenth:14,fifteenth:15,sixteenth:16,seventeenth:17,eighteenth:18,nineteenth:19,twentieth:20,"twenty-first":21,"twenty first":21,"twenty-second":22,"twenty second":22,"twenty-third":23,"twenty third":23,"twenty-fourth":24,"twenty fourth":24,"twenty-fifth":25,"twenty fifth":25,"twenty-sixth":26,"twenty sixth":26,"twenty-seventh":27,"twenty seventh":27,"twenty-eighth":28,"twenty eighth":28,"twenty-ninth":29,"twenty ninth":29,thirtieth:30,"thirty-first":31,"thirty first":31};
-const months={january:"01",february:"02",march:"03",april:"04",may:"05",june:"06",july:"07",august:"08",september:"09",october:"10",november:"11",december:"12"};
-const day=ord[m[1].toLowerCase().replace(/\s+/g,"-")];
+const dayText=m[1].replace(/\s+/g,"-");
+const day=ordinals[dayText];
 const month=months[m[2].toLowerCase()];
-if(day&&month)return `${String(day).padStart(2,"0")}/${month}/${m[3]}`;
+
+if(day && month){
+return `${String(day).padStart(2,"0")}/${month}/${m[3]}`;
 }
 }
 }
 return "";
 }
-function findNumber(text,kind){
-const allDigits=digits(text);
-if(kind==="birth"){
-for(const line of linesOf(text)){
-if(/birth\s*registration\s*number|জন্ম\s*নিবন্ধন\s*নম্বর|নিবন্ধন\s*নম্বর/i.test(line)){
-const after=line.replace(/^.*?(?:number|নম্বর)\s*[:：]?\s*/i,"");
-let n=digits(after);
-if(n.length===17)return n;
+
+function findBirthNumber(lines){
+for(let i=0;i<lines.length;i++){
+if(!/birth\s*registration\s*number|জন্ম\s*নিবন্ধন\s*নম্বর|নিবন্ধন\s*নম্বর/i.test(lines[i]))continue;
+
+let collected=digits(lines[i]);
+
+if(collected.length===17)return collected;
+if(collected.length>17)collected=collected.slice(-17);
+
+for(let j=i+1;j<Math.min(i+3,lines.length);j++){
+if(isLabel(lines[j]))break;
+collected+=digits(lines[j]);
+if(collected.length>=17)return collected.slice(0,17);
 }
 }
-const candidates=text.match(/(?:\d[\s-]*){17,}/g)||[];
-for(const c of candidates){
-const n=digits(c);
-if(n.length===17)return n;
-}
+
 return "";
 }
-for(const line of linesOf(text)){
-if(/nid\s*(?:no|number)?|national\s*id|আইডি\s*নম্বর|জাতীয়\s*পরিচয়/i.test(line)){
+
+function findNidNumber(text){
+const lines=linesOf(text);
+
+for(const line of lines){
+if(/nid|national\s*id|আইডি\s*নম্বর|জাতীয়\s*পরিচয়/i.test(line)){
 const n=digits(line);
-if(n.length===10||n.length===13||n.length===17)return n;
+if([10,13,17].includes(n.length))return n;
 }
 }
-const candidates=text.match(/\b\d{17}\b|\b\d{13}\b|\b\d{10}\b/g)||[];
-return candidates.find(n=>n.length===17)||candidates.find(n=>n.length===13)||candidates.find(n=>n.length===10)||"";
+
+const candidates=englishDigits(text).match(/\b\d{17}\b|\b\d{13}\b|\b\d{10}\b/g)||[];
+
+return candidates.find(n=>n.length===17)||
+candidates.find(n=>n.length===13)||
+candidates.find(n=>n.length===10)||"";
 }
+
 function extractData(text){
 const lines=linesOf(text);
-const get=(key,value)=>{if(value&&fields[key])fields[key].value=value};
+
+const put=(key,value)=>{
+if(value && fields[key])fields[key].value=value;
+};
+
 let bn="",en="",father="",mother="";
+
 if(mode==="birth"){
-bn=getLabeledValue(lines,[/নাম\s*[:：]?/i], "bn");
-en=getLabeledValue(lines,[/\bName\b\s*[:：]?/i],"en");
-father=getLabeledValue(lines,[/পিতা\s*[:：]?/i,/পিতার\s*নাম/i],"bn");
-mother=getLabeledValue(lines,[/মাতা\s*[:：]?/i,/মাতার\s*নাম/i],"bn");
+bn=findValue(lines,[/নাম\s*[:：]?/],"bn");
+
+en=findValue(lines,[/\bName\b\s*[:：]?/],"en");
+
+father=findValue(lines,[
+/পিতার\s*নাম\s*[:：]?/,
+/পিতা\s*[:：]?/,
+/\bFather(?:'s)?(?:\s*Name)?\s*[:：]?/i
+],"bn");
+
+mother=findValue(lines,[
+/মাতার\s*নাম\s*[:：]?/,
+/মাতা\s*[:：]?/,
+/\bMother(?:'s)?(?:\s*Name)?\s*[:：]?/i
+],"bn");
+
 }else{
-bn=getLabeledValue(lines,[/নাম\s*[:：]?/i],"bn");
-en=getLabeledValue(lines,[/\bName\b\s*[:：]?/i],"en");
-father=getLabeledValue(lines,[/পিতা\s*[:：]?/i,/Father\s*[:：]?/i],"bn");
-mother=getLabeledValue(lines,[/মাতা\s*[:：]?/i,/Mother\s*[:：]?/i],"bn");
+bn=findValue(lines,[/নাম\s*[:：]?/],"bn");
+en=findValue(lines,[/\bName\b\s*[:：]?/],"en");
+
+father=findValue(lines,[
+/পিতার\s*নাম\s*[:：]?/,
+/পিতা\s*[:：]?/,
+/\bFather(?:'s)?(?:\s*Name)?\s*[:：]?/i
+],"bn");
+
+mother=findValue(lines,[
+/মাতার\s*নাম\s*[:：]?/,
+/মাতা\s*[:：]?/,
+/\bMother(?:'s)?(?:\s*Name)?\s*[:：]?/i
+],"bn");
 }
-get("bnName",bn);
-get("enName",en);
-get("father",father);
-get("mother",mother);
+
+put("bnName",bn);
+put("enName",en);
+put("father",father);
+put("mother",mother);
 
 let dob=findDate(lines);
 if(!dob)dob=findBirthDateWord(lines);
-get("dob",dob);
+put("dob",dob);
 
 if(mode==="birth"){
-get("birthNumber",findNumber(text,"birth"));
+put("birthNumber",findBirthNumber(lines));
 }else{
-let n=findNumber(text,"nid");
+let n=findNidNumber(text);
+
 if(n.length===13){
 const year=dob?dob.split("/")[2]:"";
 if(year)n=year+n;
 }
-get("nidNumber",n);
+
+put("nidNumber",n);
 }
+
+updateCount();
 }
 
 $("extractAgain").onclick=()=>{
 extractData($("rawText").value);
 setStatus("কাঁচা লেখা থেকে তথ্য আবার শনাক্ত করা হয়েছে।");
 };
+
 $("clearFields").onclick=()=>{
 Object.values(fields).forEach(input=>input.value="");
+updateCount();
 setStatus("সব তথ্যের ঘর খালি করা হয়েছে।");
 };
+
 $("copyAll").onclick=()=>{
-const values=definitions[mode].map(([key,label])=>`${label}: ${fields[key]?.value||""}`);
+const values=definitions[mode].map(([key,label])=>
+`${label}: ${fields[key]?.value||""}`
+);
 copyText(values.join("\n"));
 };
+
 $("copyRaw").onclick=()=>copyText($("rawText").value);
 
 async function copyText(value){
-if(!value){setStatus("কপি করার মতো কোনো তথ্য নেই।");return}
+if(!value){
+setStatus("কপি করার মতো কোনো তথ্য নেই।");
+return false;
+}
+
 try{
 await navigator.clipboard.writeText(value);
 setStatus("কপি হয়েছে।");
+return true;
 }catch(e){
+try{
 const t=document.createElement("textarea");
-t.value=value;document.body.appendChild(t);t.select();
-document.execCommand("copy");t.remove();
+t.value=value;
+document.body.appendChild(t);
+t.select();
+const success=document.execCommand("copy");
+t.remove();
+
+if(success){
 setStatus("কপি হয়েছে।");
+return true;
+}
+}catch(err){}
+setStatus("কপি করা যায়নি। আবার চেষ্টা করুন।");
+return false;
 }
 }
 
 renderFields();
 </script>
+
 </body>
 </html>
