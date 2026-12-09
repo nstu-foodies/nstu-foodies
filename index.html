@@ -580,7 +580,7 @@ if(labelMatch){
 searchArea=text.slice(labelMatch.index+labelMatch[0].length);
 
 /* পরবর্তী অন্য তারিখের লেবেল এলে সেখানেই থামবে */
-const stopRegex=/date\s+of\s+(?:registration|insurance|issuance|issue|registration)|date\s+of\s+birth(?!\s+in\s+words?)/i;
+const stopRegex=/date\s+of\s+(?:registration|insurance|issuance|issue)|date\s+of\s+birth(?!\s+in\s+words?)/i;
 const stop=stopRegex.exec(searchArea);
 
 if(stop)searchArea=searchArea.slice(0,stop.index);
@@ -722,20 +722,41 @@ if(year)id=year+id;
 return id;
 }
 
+/* ---------- শুধু জন্মনিবন্ধন নম্বর শনাক্তকরণ ---------- */
 function findBirthNumber(raw){
 const text=normalizeDigits(raw);
 const lines=text.split(/\r?\n/);
 
+/* নম্বরের লেবেল খুঁজবে */
 for(let i=0;i<lines.length;i++){
-if(/Birth Registration|নিবন্ধন নম্বর|জন্ম নিবন্ধন/i.test(lines[i])){
-const area=lines.slice(i,i+4).join(" ");
-const digits=area.replace(/[^0-9]/g,"");
-const match=digits.match(/\d{17}/);
-if(match)return match[0];
+const line=lines[i];
+const labelRegex=/Birth\s*Registration\s*(?:Number|No\.?)|জন্ম\s*নিবন্ধন\s*নম্বর|নিবন্ধন\s*নম্বর/i;
+const labelMatch=labelRegex.exec(line);
+
+if(!labelMatch)continue;
+
+/* লেবেলের পরের অংশে একই লাইনের ১৭ ডিজিটের নম্বর খুঁজবে */
+const afterLabel=line.slice(labelMatch.index+labelMatch[0].length);
+const sameLineMatch=afterLabel.match(/(?:^|\D)(\d{17})(?!\d)/);
+
+if(sameLineMatch)return sameLineMatch[1];
+
+/* OCR-এ লেবেল ও নম্বর আলাদা লাইনে থাকলে পরের লাইনগুলো পরীক্ষা করবে */
+for(let j=i+1;j<Math.min(i+4,lines.length);j++){
+const candidateLine=normalizeDigits(lines[j]).trim();
+
+/* তারিখের লেবেলযুক্ত লাইন বাদ */
+if(/Date\s+of\s+(?:Registration|Issuance|Issue|Birth)/i.test(candidateLine))continue;
+
+/* কোনো তারিখের অংশ বা অন্য লাইনের সংখ্যা জোড়া লাগাবে না */
+const numberMatch=candidateLine.match(/(?:^|\D)(\d{17})(?!\d)/);
+
+if(numberMatch)return numberMatch[1];
 }
 }
-const all=text.match(/\d{17}/g)||[];
-return all[0]||"";
+
+/* লেবেল পাওয়া না গেলে অন্য কোনো সংখ্যা থেকে নম্বর অনুমান করবে না */
+return "";
 }
 
 function extractInformation(raw){
