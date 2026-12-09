@@ -3,7 +3,7 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Card Smart Entry</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
@@ -48,7 +48,9 @@ input[type=range]{width:100%}
 .cameraButtons button{flex:1}
 #captureBtn{background:#0ca678;color:white}
 #closeCamera{background:#e8eef5;color:#172033}
-@media(max-width:430px){.modes button{font-size:11px;padding:10px 3px}}
+@media(max-width:430px){
+.modes button{font-size:11px;padding:10px 3px}
+}
 </style>
 </head>
 <body>
@@ -271,7 +273,7 @@ $("rightBtn").onclick=()=>{rotation=(rotation+90)%360;updatePreview()};
 $("flipBtn").onclick=()=>{rotation=(rotation+180)%360;updatePreview()};
 $("resetBtn").onclick=()=>{rotation=0;$("zoom").value=1;updatePreview()};
 
-/* ক্যামেরা চালু */
+/* ক্যামেরা */
 $("cameraBtn").onclick=openCamera;
 
 async function openCamera(){
@@ -303,7 +305,7 @@ $("cameraModal").style.display="none";
 }
 $("closeCamera").onclick=closeCamera;
 
-/* ক্যামেরার ফ্রেম থেকে ছবি কাটা */
+/* ক্যামেরার ফ্রেম অনুযায়ী ছবি কাটা */
 $("captureBtn").onclick=()=>{
 const video=$("cameraVideo");
 if(!video.videoWidth){
@@ -343,7 +345,7 @@ setStatus("ফ্রেম অনুযায়ী ছবি তোলা হয়�
 },"image/jpeg",.94);
 };
 
-/* ছবি ঘোরানো ও OCR-এর জন্য ক্যানভাস */
+/* ছবি ক্যানভাসে প্রস্তুত */
 function makeCanvas(){
 return new Promise((resolve,reject)=>{
 const img=new Image();
@@ -351,7 +353,6 @@ const img=new Image();
 img.onload=()=>{
 let w=img.width;
 let h=img.height;
-
 const sideways=Math.abs(rotation%180)===90;
 const canvas=document.createElement("canvas");
 canvas.width=sideways?h:w;
@@ -369,7 +370,7 @@ img.src=$("preview").src;
 });
 }
 
-/* দ্রুত প্রসেসিং: সর্বোচ্চ ১৮০০ পিক্সেল */
+/* দ্রুত OCR প্রস্তুতি */
 function prepareOCR(source){
 const max=1800;
 const scale=Math.min(1,max/Math.max(source.width,source.height));
@@ -386,30 +387,23 @@ const d=image.data;
 
 for(let i=0;i<d.length;i+=4){
 let gray=.299*d[i]+.587*d[i+1]+.114*d[i+2];
-
-/* মাঝারি কনট্রাস্ট উন্নয়ন */
 gray=(gray-128)*1.22+128;
 gray=Math.max(0,Math.min(255,gray));
-
 d[i]=gray;
 d[i+1]=gray;
 d[i+2]=gray;
 }
-
 ctx.putImageData(image,0,0);
 return canvas;
 }
 
-/* একই Worker বারবার ব্যবহার */
+/* একবার Worker তৈরি, পরে পুনর্ব্যবহার */
 async function getWorker(){
 if(worker)return worker;
 if(workerPromise)return workerPromise;
 
 workerPromise=(async()=>{
-const w=await Tesseract.createWorker(
-"ben+eng",
-1,
-{
+const w=await Tesseract.createWorker("ben+eng",1,{
 logger:m=>{
 if(m.status==="recognizing text"){
 const p=Math.round((m.progress||0)*100);
@@ -417,8 +411,7 @@ setProgress(p);
 setStatus("OCR চলছে... "+p+"%");
 }
 }
-}
-);
+});
 
 await w.setParameters({
 preserve_interword_spaces:"1",
@@ -450,7 +443,6 @@ setProgress(0);
 
 try{
 setStatus("ছবি প্রস্তুত করা হচ্ছে...");
-
 const original=await makeCanvas();
 const prepared=prepareOCR(original);
 
@@ -462,7 +454,6 @@ const result=await w.recognize(prepared);
 
 const text=result.data.text||"";
 $("rawText").value=text;
-
 extractData(text);
 
 setProgress(100);
@@ -479,7 +470,7 @@ $("ocrBtn").textContent="🔍 তথ্য শনাক্ত করুন";
 }
 };
 
-/* OCR টেক্সট পরিষ্কার */
+/* সাধারণ টেক্সট সহায়ক */
 function clean(s){
 return(s||"")
 .replace(/[：]/g,":")
@@ -496,6 +487,7 @@ function hasBangla(s){return/[\u0980-\u09FF]/.test(s)}
 function hasEnglish(s){return/[A-Za-z]/.test(s)}
 function digits(s){return(s||"").replace(/\D/g,"")}
 
+/* তারিখ */
 function normalizeDate(s){
 if(!s)return"";
 
@@ -507,17 +499,11 @@ return `${m[1].padStart(2,"0")}/${m[2].padStart(2,"0")}/${m[3]}`;
 m=s.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\b/);
 
 const months={
-jan:"01",january:"01",
-feb:"02",february:"02",
-mar:"03",march:"03",
-apr:"04",april:"04",
-may:"05",
-jun:"06",june:"06",
-jul:"07",july:"07",
-aug:"08",august:"08",
-sep:"09",september:"09",
-oct:"10",october:"10",
-nov:"11",november:"11",
+jan:"01",january:"01",feb:"02",february:"02",
+mar:"03",march:"03",apr:"04",april:"04",
+may:"05",jun:"06",june:"06",jul:"07",july:"07",
+aug:"08",august:"08",sep:"09",september:"09",
+oct:"10",october:"10",nov:"11",november:"11",
 dec:"12",december:"12"
 };
 
@@ -527,48 +513,51 @@ return `${m[1].padStart(2,"0")}/${months[m[2].toLowerCase()]}/${m[3]}`;
 return"";
 }
 
-/* লেবেলের একই লাইন বা পরের লাইনে তথ্য খোঁজা */
-function getLabeledValue(lines,patterns,lang){
-for(let i=0;i<lines.length;i++){
-const line=lines[i];
-
-if(!patterns.some(p=>p.test(line)))continue;
-
-let after=line.replace(
-/^(?:.*?)(?:নাম|পিতা|মাতা|Name|Father|Mother)\s*[:：]?\s*/i,
-""
-).trim();
-
-if(after){
-if(lang==="bn"&&hasBangla(after)){
-after=after.replace(/[A-Za-z].*$/,"").trim();
-if(after&&!/জাতীয়তা|ঠিকানা/.test(after))return clean(after);
-}
-if(lang==="en"&&hasEnglish(after)){
-after=after.replace(/[\u0980-\u09FF].*$/,"").trim();
-if(after&&!/nationality|address/i.test(after))return clean(after);
-}
+function extractBnName(line){
+if(!line)return"";
+const match=line.match(/[\u0980-\u09FF][\u0980-\u09FF\s।.ঃ-]*/);
+return match?match[0].trim():"";
 }
 
-/* পরের কয়েকটি লাইনে খোঁজা */
-for(let j=i+1;j<Math.min(i+4,lines.length);j++){
-const v=lines[j];
-
-if(isLabel(v))break;
-
-if(lang==="bn"&&hasBangla(v)&&!/জাতীয়তা|ঠিকানা/.test(v)){
-return clean(v);
-}
-if(lang==="en"&&hasEnglish(v)&&!/nationality|address|date|number/i.test(v)){
-return clean(v);
-}
-}
-}
-return"";
+function extractEnName(line){
+if(!line)return"";
+const match=line.match(/[A-Z][A-Z .'-]{2,}/);
+return match?match[0].trim().replace(/\s+/g," "):"";
 }
 
 function isLabel(s){
 return/(নাম|পিতা|মাতা|father|mother|name|nationality|জাতীয়তা|জন্ম|birth|date|ঠিকানা|address|sex|number|নম্বর|registration)/i.test(s);
+}
+
+/* লেবেল ধরে তথ্য খোঁজা */
+function getLabeledValue(lines,patterns,lang){
+for(let i=0;i<lines.length;i++){
+if(!patterns.some(p=>p.test(lines[i])))continue;
+
+let same=lines[i];
+
+if(lang==="bn"){
+let v=extractBnName(same);
+if(v&&!/পিতা|মাতা|জাতীয়তা/.test(v))return v;
+}else{
+let v=extractEnName(same);
+if(v)return v;
+}
+
+for(let j=i+1;j<Math.min(i+5,lines.length);j++){
+const line=lines[j];
+if(isLabel(line))break;
+
+if(lang==="bn"){
+const v=extractBnName(line);
+if(v&&!/পিতা|মাতা|জাতীয়তা|ঠিকানা/.test(v))return v;
+}else{
+const v=extractEnName(line);
+if(v)return v;
+}
+}
+}
+return"";
 }
 
 /* জন্মতারিখ */
@@ -604,7 +593,6 @@ if([10,13,17].includes(n.length))return n;
 }
 }
 
-/* লেবেল না থাকলে সম্ভাব্য নম্বর */
 const candidates=(text.match(/\d[\d\s-]{8,25}\d/g)||[]).map(digits);
 return candidates.find(n=>[10,13,17].includes(n.length))||"";
 }
@@ -629,53 +617,150 @@ const candidates=(text.match(/\d[\d\s-]{14,24}\d/g)||[]).map(digits);
 return candidates.find(n=>n.length===17)||"";
 }
 
-/* সব তথ্য বসানো */
-function extractData(text){
-const lines=linesOf(text);
+/* পিতামাতার নাম পরিষ্কার */
+function cleanParentName(value){
+if(!value)return"";
+let parts=value.trim().split(/\s+/);
 
-const put=(key,value)=>{
-if(value&&fields[key])fields[key].value=value;
-};
-
-const bn=getLabeledValue(
-lines,[/নাম\s*[:：]?/i],"bn"
-);
-
-const en=getLabeledValue(
-lines,[/\bName\s*[:：]?/i],"en"
-);
-
-put("bnName",bn);
-put("enName",en);
-
-if(mode==="birth"){
-put("father",getLabeledValue(
-lines,[/পিতা\s*[:：]?/i,/পিতার\s*নাম/i],"bn"
-));
-put("mother",getLabeledValue(
-lines,[/মাতা\s*[:：]?/i,/মাতার\s*নাম/i],"bn"
-));
-put("birthNumber",findBirthNumber(text));
-}else if(mode==="nid"){
-put("father",getLabeledValue(
-lines,[/পিতা\s*[:：]?/i,/Father\s*[:：]?/i],"bn"
-));
-put("mother",getLabeledValue(
-lines,[/মাতা\s*[:：]?/i,/Mother\s*[:：]?/i],"bn"
-));
+if(parts.length>2&&parts[parts.length-1].length<=2){
+parts.pop();
+}
+return parts.join(" ");
 }
 
+/* মূল তথ্য শনাক্ত */
+function extractData(text){
+const lines=linesOf(text);
+const put=(key,value)=>{
+if(value&&fields[key])fields[key].value=value.trim();
+};
+
+/* বাংলা ও ইংরেজি নাম */
+for(let i=0;i<lines.length;i++){
+
+if(/নাম/i.test(lines[i])&&!/পিতা|মাতা|ঠিকানা/.test(lines[i])){
+let bn=extractBnName(lines[i]);
+
+if(!bn){
+for(let j=i+1;j<Math.min(i+4,lines.length);j++){
+bn=extractBnName(lines[j]);
+if(bn&&!/পিতা|মাতা|জাতীয়তা/.test(bn))break;
+}
+}
+if(bn)put("bnName",bn);
+}
+
+if(/^Name\s*$/i.test(lines[i])||/^Name\s*[:：]/i.test(lines[i])){
+let en=extractEnName(lines[i]);
+
+if(!en){
+for(let j=i+1;j<Math.min(i+4,lines.length);j++){
+en=extractEnName(lines[j]);
+if(en)break;
+}
+}
+if(en)put("enName",en);
+}
+}
+
+/* NID-এর পিতা-মাতা */
+if(mode==="nid"){
+let father="";
+let mother="";
+let fatherLine=-1;
+let fatherValueLine=-1;
+
+/* প্রথমে পিতার নাম */
+for(let i=0;i<lines.length;i++){
+if(/পিতা|Father/i.test(lines[i])){
+fatherLine=i;
+
+for(let j=i;j<Math.min(i+5,lines.length);j++){
+const candidate=extractBnName(lines[j]);
+
+if(candidate&&candidate.length>=3&&
+!/পিতা|মাতা|জাতীয়তা|ঠিকানা/.test(candidate)){
+father=candidate;
+fatherValueLine=j;
+break;
+}
+}
+break;
+}
+}
+
+/* মাতার নাম সরাসরি খোঁজা */
+for(let i=0;i<lines.length;i++){
+if(/মাতা|Mother/i.test(lines[i])){
+for(let j=i;j<Math.min(i+5,lines.length);j++){
+const candidate=extractBnName(lines[j]);
+
+if(candidate&&candidate.length>=3&&
+!/পিতা|মাতা|জাতীয়তা|ঠিকানা/.test(candidate)){
+mother=candidate;
+break;
+}
+}
+break;
+}
+}
+
+/* মাতা লেবেল বাদ গেলে পিতার নামের পরের বাংলা লাইন */
+if(!mother&&fatherValueLine>=0){
+for(let j=fatherValueLine+1;j<Math.min(fatherValueLine+5,lines.length);j++){
+const candidate=extractBnName(lines[j]);
+
+if(candidate&&candidate.length>=3&&
+!/পিতা|মাতা|জাতীয়তা|ঠিকানা/.test(candidate)){
+mother=candidate;
+break;
+}
+}
+}
+
+put("father",cleanParentName(father));
+put("mother",cleanParentName(mother));
+}
+
+/* জন্মসনদ */
+if(mode==="birth"){
+put("father",getLabeledValue(lines,[/পিতা\s*[:：]?/i,/পিতার\s*নাম/i],"bn"));
+put("mother",getLabeledValue(lines,[/মাতা\s*[:：]?/i,/মাতার\s*নাম/i],"bn"));
+put("birthNumber",findBirthNumber(text));
+}
+
+/* জন্মতারিখ */
 const dob=findDOB(lines);
 put("dob",dob);
 
+/* NID নম্বর */
 if(mode!=="birth"){
 let n=findNidNumber(text);
 
-/* ১৩ ডিজিট হলে জন্মসাল যোগ */
 if(n.length===13&&dob){
 n=dob.split("/")[2]+n;
 }
 put("nidNumber",n);
+}
+}
+
+/* কপি */
+async function copyText(value){
+if(!value){
+setStatus("কপি করার মতো তথ্য নেই।");
+return;
+}
+try{
+await navigator.clipboard.writeText(value);
+setStatus("কপি হয়েছে।");
+}catch(e){
+const t=document.createElement("textarea");
+t.value=value;
+document.body.appendChild(t);
+t.select();
+document.execCommand("copy");
+t.remove();
+setStatus("কপি হয়েছে।");
 }
 }
 
@@ -697,25 +782,6 @@ copyText(text);
 };
 
 $("copyRaw").onclick=()=>copyText($("rawText").value);
-
-async function copyText(value){
-if(!value){
-setStatus("কপি করার মতো তথ্য নেই।");
-return;
-}
-try{
-await navigator.clipboard.writeText(value);
-setStatus("কপি হয়েছে।");
-}catch(e){
-const t=document.createElement("textarea");
-t.value=value;
-document.body.appendChild(t);
-t.select();
-document.execCommand("copy");
-t.remove();
-setStatus("কপি হয়েছে।");
-}
-}
 
 $("clearBtn").onclick=()=>{
 selectedFile=null;
