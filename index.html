@@ -342,9 +342,40 @@ if(mother)break;
 return {father,mother};
 }
 
-/* সাধারণ জন্মতারিখ */
+/* জন্মতারিখ: সাধারণ Birth Certificate-এর জন্য আলাদা নিয়ম */
 function findDOB(raw){
 const text=normalizeDigits(raw);
+const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+
+if(currentMode==="birth"){
+  for(let i=0;i<lines.length;i++){
+    // Date of Birth In Words-কে numeric DOB label হিসেবে ধরবে না
+    if(!/\bDate\s+of\s+Birth\b/i.test(lines[i]))continue;
+    if(/\bDate\s+of\s+Birth\s+In\s+Words?\b/i.test(lines[i]))continue;
+
+    let area=lines[i].replace(
+      /.*?\bDate\s+of\s+Birth\b\s*[:：]?\s*/i,""
+    );
+
+    // কেবল জন্মতারিখের লেবেলের আশেপাশের অংশ পড়বে
+    for(let j=i+1;j<Math.min(i+3,lines.length);j++){
+      if(/\bDate\s+of\s+(Registration|Issuance|Issue)\b/i.test(lines[j]))break;
+      if(/জন্ম\s*নিবন্ধন\s*নম্বর|Birth\s*Registration\s*(?:Number|No)/i.test(lines[j]))break;
+      area+=" "+lines[j];
+    }
+
+    const m=area.match(/\b(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4})\b/);
+    if(m){
+      const d=Number(m[1]),mo=Number(m[2]),y=Number(m[3]);
+      if(d>=1&&d<=31&&mo>=1&&mo<=12&&y>=1900&&y<=2100){
+        return String(d).padStart(2,"0")+"/"+String(mo).padStart(2,"0")+"/"+y;
+      }
+    }
+  }
+  return "";
+}
+
+/* NID এবং NID Verification-এর আগের নিয়ম */
 let m=text.match(/\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{4})\b/i);
 if(m){
 const months={jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
@@ -354,6 +385,7 @@ m=text.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
 if(m)return m[1].padStart(2,"0")+"/"+m[2].padStart(2,"0")+"/"+m[3];
 return "";
 }
+
 function findIDNumber(raw){
 const text=normalizeDigits(raw);
 const candidates=text.match(/\d{10}|\d{13}|\d{17}/g)||[];
@@ -377,13 +409,10 @@ return "";
 
 /* বাংলা জন্মসনদের নাম */
 function findBanglaBirthName(lines){
-/* প্রথমে OCR যদি নাম: ঠিকভাবে পড়ে */
 for(let i=0;i<lines.length;i++){
 const m=lines[i].match(/নাম\s*[:：]?\s*(.*)/);
 if(m){const n=cleanBengaliName(m[1]);if(n)return n;}
 }
-/* নতুন ফরমে নামের লেবেল OCR ভুল পড়তে পারে।
-   নিবন্ধন নম্বর ও জন্মতারিখের মাঝখানে নাম থাকে। */
 let ni=-1,di=-1;
 for(let i=0;i<lines.length;i++){
 if(ni<0&&/জন্ম\s*নিবন্ধন\s*নম্বর|জন্ম\s*নিবন্ধন\s*নং/.test(lines[i]))ni=i;
@@ -395,16 +424,8 @@ let n=cleanBengaliName(lines[i]);
 if(n&&n.length>=4&&!/নিবন্ধন|তারিখ|লিঙ্গ|জাতীয়তা|জাতীয়তা/.test(n))return n;
 }
 }
-/* কিছু OCR-এ নম্বরের লাইন ও নাম একই লাইনে থাকতে পারে */
-for(let i=0;i<lines.length;i++){
-if(/জন্ম\s*নিবন্ধন\s*নম্বর/.test(lines[i])){
-const tail=lines[i].replace(/.*জন্ম\s*নিবন্ধন\s*নম্বর/,"");
-const n=cleanBengaliName(tail);if(n)return n;
-}
-}
 return "";
 }
-
 function findBanglaBirthFather(lines,bnName){
 for(let i=0;i<lines.length;i++){
 if(/পিতার?\s*নাম|পিতা\s*নাম|প্তার\s*নাম/.test(lines[i])){
@@ -453,46 +474,28 @@ function findBanglaBirthNumber(raw){
 const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 let labelIndex=-1;
 for(let i=0;i<lines.length;i++){
-if(/জন্ম\s*নিবন্ধন\s*নম্বর|জন্ম\s*নিবন্ধন\s*নং/.test(lines[i])){
-labelIndex=i;break;
-}
+if(/জন্ম\s*নিবন্ধন\s*নম্বর|জন্ম\s*নিবন্ধন\s*নং/.test(lines[i])){labelIndex=i;break;}
 }
 if(labelIndex<0)return "";
 
-/* শুধু নম্বরের লেবেলের পর থেকে নাম/জন্মতারিখ শুরুর আগ পর্যন্ত পড়বে */
 let area=lines[labelIndex].replace(/^.*?(?:জন্ম\s*নিবন্ধন\s*নম্বর|জন্ম\s*নিবন্ধন\s*নং)\s*[:：]?\s*/,"");
 for(let i=labelIndex+1;i<Math.min(labelIndex+5,lines.length);i++){
 if(/জন্ম\s*তারিখ|নাম\s*[:：]|পিতার?\s*নাম|মাতার?\s*নাম|পিতার?\s*জাতীয়তা|মাতার?\s*জাতীয়তা|লিঙ্গ|জন্ম\s*স্থান|সনদ\s*প্রদানের\s*তারিখ|নিবন্ধনের\s*তারিখ/.test(lines[i]))break;
 area+=" "+lines[i];
 }
-
-/* বাংলা ও ইংরেজি অঙ্ক একত্র করা */
-let digits=normalizeDigits(area).replace(/[^0-9]/g,"");
-
-/* OCR-এ ০, O, o, Q, © একই রকম দেখা যেতে পারে।
-   কেবল সম্ভাব্য শূন্য হিসেবে O/Q/© কে 0 করা হচ্ছে।
-   অন্য অচেনা চিহ্নকে অঙ্ক ধরে নেওয়া হচ্ছে না। */
 let normalized=area
 .replace(/[০-৯]/g,ch=>normalizeDigits(ch))
 .replace(/[OoQ©]/g,"0")
-.replace(/[Il|]/g,"1")
-.replace(/\s+/g," ");
-
-digits=normalized.replace(/[^0-9]/g,"");
-
-/* ১৭ ডিজিট হলে সরাসরি গ্রহণ */
+.replace(/[Il|]/g,"1");
+const digits=normalized.replace(/[^0-9]/g,"");
 if(digits.length===17)return digits;
-
-/* OCR কখনো 2002 7560 7806 ... এভাবে ভাগ করে */
 const groups=normalized.match(/\d+/g)||[];
 const joined=groups.join("");
 if(joined.length===17)return joined;
-
-/* অঙ্ক কম বা বেশি হলে ভুল নম্বর বসাবে না */
 return "";
 }
 
-/* বাংলা শব্দ থেকে জন্মসাল */
+/* বাংলা কথায় লেখা বছর */
 function parseBanglaYearWords(s){
 const w=s.replace(/[।,ঃ:]/g," ").replace(/\s+/g," ").trim().split(/\s+/);
 const nums={
@@ -592,7 +595,6 @@ function setFieldDirect(key,value){
 const el=document.getElementById("field_"+key);if(el)el.value=value||"";
 }
 
-/* মূল মোড অনুযায়ী তথ্য বসানো */
 function extractInformation(raw){
 if(currentMode==="banglaBirth"){extractBanglaBirthInformation(raw);return;}
 const lines=getLines(raw);
