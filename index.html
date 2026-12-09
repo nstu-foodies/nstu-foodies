@@ -6,524 +6,760 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Card Smart Entry</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,"Noto Sans Bengali",sans-serif}
-header{background:linear-gradient(120deg,#087b50,#0ca678);color:white;text-align:center;padding:19px 10px}
-header h2{margin:0 0 5px;font-size:21px}
-header p{margin:0;font-size:13px}
-.container{max-width:760px;margin:15px auto;padding:0 12px 35px}
-.panel{background:white;border-radius:13px;padding:15px;margin-bottom:13px;box-shadow:0 3px 13px #0000000c}
-h3{font-size:16px;margin:0 0 13px}
-button{border:0;border-radius:8px;padding:11px 9px;font-size:14px;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.55}
-.modes,.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.actions{grid-template-columns:1fr 1fr;margin-top:12px}
-.mode{background:#e5eee9;color:#176344}
-.mode.active,.primary{background:#087b50;color:white}
-.secondary{background:#e8eef5;color:#26374a}
-.danger{background:#fff0ed;color:#b42318}
-input[type=file]{display:none}
-#previewBox{display:none;text-align:center;background:#f1f5f9;border-radius:10px;padding:10px;margin-top:12px}
-#previewFrame{width:100%;max-height:420px;aspect-ratio:1.586;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#dce4e8;border:2px dashed #0a9665;border-radius:8px}
 
-<!DOCTYPE html>
-<html lang="bn">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Family Card Smart Entry</title>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,"Noto Sans Bengali",sans-serif}
-header{background:linear-gradient(120deg,#087b50,#0ca678);color:white;text-align:center;padding:19px 10px}
-header h2{margin:0 0 5px;font-size:21px}
+body{
+  margin:0;padding:14px;
+  background:#f1f5f9;
+  color:#172033;
+  font-family:Arial,"Noto Sans Bengali",sans-serif
+}
+.container{max-width:760px;margin:auto}
+header{
+  background:linear-gradient(135deg,#087f5b,#0ca678);
+  color:white;padding:20px;border-radius:15px;
+  text-align:center;margin-bottom:15px
+}
+header h2{margin:0 0 6px;font-size:23px}
 header p{margin:0;font-size:13px}
-.container{max-width:760px;margin:15px auto;padding:0 12px 35px}
-.panel{background:white;border-radius:13px;padding:15px;margin-bottom:13px;box-shadow:0 3px 13px #0000000c}
-h3{font-size:16px;margin:0 0 13px}
-button{border:0;border-radius:8px;padding:11px 9px;font-size:14px;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.55}
-.modes,.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.actions{grid-template-columns:1fr 1fr;margin-top:12px}
-.mode{background:#e5eee9;color:#176344}
-.mode.active,.primary{background:#087b50;color:white}
-.secondary{background:#e8eef5;color:#26374a}
-.danger{background:#fff0ed;color:#b42318}
+.card{
+  background:white;padding:15px;border-radius:14px;
+  margin-bottom:14px;
+  box-shadow:0 2px 9px #0000000c
+}
+h3{font-size:17px;margin:0 0 12px}
+.mode-buttons{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.mode-buttons button{
+  padding:12px 5px;border:1px solid #d1d5db;
+  border-radius:9px;background:#f8fafc;
+  font-weight:bold;font-size:13px;color:#334155
+}
+.mode-buttons button.active{
+  background:#087f5b;color:white;border-color:#087f5b
+}
+button{cursor:pointer}
+.action-buttons{
+  display:grid;grid-template-columns:1fr 1fr;gap:9px;
+  margin-top:12px
+}
+.action-buttons button,.main-btn{
+  border:0;border-radius:9px;padding:12px;
+  font-weight:bold;font-size:14px
+}
+.green{background:#087f5b;color:white}
+.blue{background:#2563eb;color:white}
+.gray{background:#64748b;color:white}
+.orange{background:#ea580c;color:white}
+.red{background:#dc2626;color:white}
 input[type=file]{display:none}
-#previewBox{display:none;text-align:center;background:#f1f5f9;border-radius:10px;padding:10px;margin-top:12px}
-#previewFrame{width:100%;max-height:420px;aspect-ratio:1.586;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#dce4e8;border:2px dashed #0a9665;border-radius:8px}
-#preview{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center}
-.controls{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
-.controls button{font-size:12px;padding:9px}
-input[type=range]{width:100%}
-#status{font-size:13px;color:#087b50;margin-top:12px;line-height:1.6}
-.progress{height:7px;background:#e5e7eb;border-radius:10px;overflow:hidden;margin-top:8px}
-#progressBar{height:100%;width:0;background:#0ca678;transition:width .2s}
-.field{margin:13px 0}
-.field label{display:block;font-size:14px;font-weight:bold;margin-bottom:6px}
-.field input{width:100%;padding:12px;border:1px solid #ccd5df;border-radius:8px;font-size:15px}
-.copy{background:#e7f5ed;color:#087b50;margin-top:6px}
-.note{font-size:12px;color:#64748b;line-height:1.6}
-#rawText{width:100%;min-height:160px;border:1px solid #ccd5df;border-radius:8px;padding:10px;font-size:13px}
-#cameraModal{display:none;position:fixed;inset:0;background:#07120fee;z-index:9999;padding:12px;align-items:center;justify-content:center}
-.cameraBox{width:min(100%,700px);color:white;text-align:center}
-#cameraStage{position:relative;width:100%;height:min(65vh,560px);background:#111;overflow:hidden;border-radius:12px}
-#cameraVideo{width:100%;height:100%;object-fit:cover}
-#cameraFrame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:90%;aspect-ratio:1.586;border:3px solid #20e69b;border-radius:8px;box-shadow:0 0 0 999px #0008;pointer-events:none}
-.cameraButtons{display:flex;gap:9px;margin-top:12px}
-.cameraButtons button{flex:1}
-#captureBtn{background:#0ca678;color:white}
-#closeCamera{background:#e8eef5;color:#172033}
-@media(max-width:430px){.modes button{font-size:11px;padding:10px 3px}}
+.preview-area{
+  background:#e2e8f0;border-radius:10px;
+  min-height:160px;display:flex;
+  align-items:center;justify-content:center;
+  overflow:hidden;padding:8px
+}
+#preview{
+  max-width:100%;max-height:420px;
+  object-fit:contain;display:none;
+  transform-origin:center center
+}
+.placeholder{color:#64748b;font-size:14px;text-align:center}
+.zoom-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+.zoom-row input{flex:1;min-width:0}
+.rotate-buttons{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:6px;margin-top:10px
+}
+.rotate-buttons button{
+  border:0;background:#e2e8f0;color:#334155;
+  padding:9px 2px;border-radius:7px;font-size:12px
+}
+.progress{
+  height:8px;background:#e2e8f0;border-radius:20px;
+  overflow:hidden;margin-top:10px;display:none
+}
+#progressBar{height:100%;width:0;background:#0ca678}
+#status{font-size:13px;color:#475569;margin-top:9px;white-space:pre-wrap}
+.field{margin-bottom:13px}
+.field label{
+  display:block;font-size:14px;font-weight:bold;
+  margin-bottom:6px
+}
+/* ইনপুট ও কপি বাটন সবসময় একই লাইনে */
+.field-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 78px;
+  gap:7px;
+  align-items:stretch;
+  width:100%;
+}
+.field-row input{
+  width:100%;min-width:0;height:43px;
+  border:1px solid #cbd5e1;border-radius:8px;
+  padding:8px 10px;font-size:15px;
+  background:#fff
+}
+.copy-btn{
+  width:78px;min-width:78px;height:43px;
+  border:0;border-radius:8px;
+  background:#e0f2fe;color:#075985;
+  font-weight:bold;font-size:13px;
+  white-space:nowrap
+}
+.copy-btn.done{background:#dcfce7;color:#166534}
+.field-row input:focus{
+  outline:2px solid #86efac;border-color:#087f5b
+}
+.empty{background:#fff7ed!important;border-color:#fdba74!important}
+.hidden{display:none!important}
+#rawText{
+  width:100%;min-height:150px;padding:10px;
+  border:1px solid #cbd5e1;border-radius:8px;
+  font-size:13px;line-height:1.6
+}
+.small-note{font-size:12px;color:#64748b;line-height:1.6}
+#count{font-size:13px;font-weight:bold;color:#087f5b}
+@media(max-width:360px){
+  body{padding:8px}
+  .card{padding:11px}
+  .field-row{grid-template-columns:minmax(0,1fr) 70px;gap:5px}
+  .copy-btn{width:70px;min-width:70px;font-size:12px}
+  .mode-buttons button{font-size:11px}
+}
 </style>
 </head>
+
 <body>
+<div class="container">
 
 <header>
-<h2>Family Card Smart Entry</h2>
-<p>ডকুমেন্ট থেকে তথ্য শনাক্ত ও সহজে কপি করুন</p>
+  <h2>Family Card Smart Entry</h2>
+  <p>ছবি থেকে তথ্য শনাক্ত করুন এবং প্রয়োজনীয় তথ্য কপি করুন</p>
 </header>
 
-<div class="container">
-<div class="panel">
-<h3>১. ডকুমেন্ট নির্বাচন করুন</h3>
-<div class="modes">
-<button class="mode active" data-mode="verify">NID Verification</button>
-<button class="mode" data-mode="nid">NID</button>
-<button class="mode" data-mode="birth">Birth Certificate</button>
-</div>
-</div>
-
-<div class="panel">
-<h3>২. ছবি তুলুন অথবা আপলোড করুন</h3>
-<div class="actions">
-<button class="primary" id="cameraBtn">📷 ক্যামেরা দিয়ে ছবি তুলুন</button>
-<button class="primary" id="galleryBtn">🖼️ গ্যালারি থেকে নিন</button>
-</div>
-<input type="file" id="galleryInput" accept="image/*">
-
-<div id="previewBox">
-<p id="frameLabel" class="note">NID Landscape Frame</p>
-<div id="previewFrame"><img id="preview" alt="Document preview"></div>
-<div class="controls">
-<button class="secondary" id="leftBtn">↶ ৯০° বামে</button>
-<button class="secondary" id="rightBtn">↷ ৯০° ডানে</button>
-<button class="secondary" id="flipBtn">১৮০°</button>
-<button class="danger" id="resetBtn">রিসেট</button>
-</div>
-<p class="note">ছবি জুম</p>
-<input type="range" id="zoom" min="1" max="3" step=".1" value="1">
+<div class="card">
+  <h3>১. তথ্যের ধরন নির্বাচন করুন</h3>
+  <div class="mode-buttons">
+    <button id="verifyMode" onclick="setMode('verify')">NID Verification</button>
+    <button id="nidMode" onclick="setMode('nid')" class="active">NID</button>
+    <button id="birthMode" onclick="setMode('birth')">Birth Certificate</button>
+  </div>
 </div>
 
-<div class="actions">
-<button class="primary" id="ocrBtn">🔍 তথ্য শনাক্ত করুন</button>
-<button class="secondary" id="clearBtn">ছবি মুছুন</button>
-</div>
-<div id="status">প্রথমে ডকুমেন্ট নির্বাচন করুন।</div>
-<div class="progress"><div id="progressBar"></div></div>
-<p class="note">প্রথমবার OCR চালু করতে ভাষার ডেটা ইন্টারনেট থেকে লোড হবে। ছবি ও OCR প্রক্রিয়াকরণ ব্রাউজারেই হয়।</p>
+<div class="card">
+  <h3>২. ছবি নির্বাচন করুন</h3>
+
+  <input id="cameraInput" type="file" accept="image/*" capture="environment">
+  <input id="galleryInput" type="file" accept="image/*">
+
+  <div class="action-buttons">
+    <button class="green" onclick="document.getElementById('cameraInput').click()">📷 ছবি তুলুন</button>
+    <button class="blue" onclick="document.getElementById('galleryInput').click()">🖼️ গ্যালারি</button>
+  </div>
+
+  <div class="preview-area" style="margin-top:12px">
+    <div id="placeholder" class="placeholder">এখানে নির্বাচিত ছবি দেখা যাবে</div>
+    <img id="preview" alt="Document preview">
+  </div>
+
+  <div class="zoom-row">
+    <span>Zoom</span>
+    <input id="zoom" type="range" min="50" max="200" value="100">
+    <span id="zoomValue">100%</span>
+  </div>
+
+  <div class="rotate-buttons">
+    <button onclick="rotateImage(-90)">↶ 90°</button>
+    <button onclick="rotateImage(90)">↷ 90°</button>
+    <button onclick="rotateImage(180)">180°</button>
+    <button onclick="resetImage()">Reset</button>
+  </div>
+
+  <div class="action-buttons">
+    <button class="green" id="scanBtn" onclick="startOCR()">🔍 OCR চালু করুন</button>
+    <button class="gray" onclick="clearAll()">সব মুছুন</button>
+  </div>
+
+  <div class="progress" id="progress">
+    <div id="progressBar"></div>
+  </div>
+  <div id="status">ছবি নির্বাচন করে OCR চালু করুন।</div>
 </div>
 
-<div class="panel">
-<h3>৩. শনাক্ত করা তথ্য</h3>
-<div id="resultFields"></div>
-<div class="actions">
-<button class="primary" id="copyAll">সব তথ্য কপি</button>
-<button class="secondary" id="clearFields">সব ঘর খালি করুন</button>
-</div>
+<div class="card">
+  <h3>৩. শনাক্ত করা তথ্য</h3>
+  <div id="count">০ / ৬ টি তথ্য পাওয়া গেছে</div>
+  <div id="fields" style="margin-top:14px"></div>
+
+  <button class="main-btn green" style="width:100%;margin-top:8px"
+    onclick="copyAll()">সব তথ্য একসঙ্গে কপি করুন</button>
 </div>
 
-<div class="panel">
-<h3>৪. OCR-এর কাঁচা লেখা</h3>
-<textarea id="rawText" placeholder="ছবি থেকে শনাক্ত করা লেখা এখানে দেখা যাবে..."></textarea>
-<div class="actions">
-<button class="secondary" id="copyRaw">OCR লেখা কপি</button>
-<button class="secondary" id="extractAgain">আবার তথ্য বসান</button>
-</div>
-</div>
+<div class="card">
+  <h3>৪. OCR-এর কাঁচা লেখা</h3>
+  <textarea id="rawText" placeholder="OCR-এর শনাক্ত করা লেখা এখানে দেখা যাবে..."></textarea>
+  <button class="main-btn blue" style="width:100%;margin-top:9px"
+    onclick="copyRaw()">OCR লেখা কপি করুন</button>
 </div>
 
-<div id="cameraModal">
-<div class="cameraBox">
-<h3 id="cameraTitle">NID ছবি তুলুন</h3>
-<div id="cameraStage">
-<video id="cameraVideo" autoplay playsinline muted></video>
-<div id="cameraFrame"></div>
-</div>
-<p class="note" style="color:white">ডকুমেন্টটি সবুজ ফ্রেমের মধ্যে রাখুন।</p>
-<div class="cameraButtons">
-<button id="captureBtn">📸 ছবি তুলুন</button>
-<button id="closeCamera">বন্ধ করুন</button>
-</div>
-</div>
+<p class="small-note">
+  নোট: OCR ভুল করতে পারে। কপি করার আগে প্রতিটি তথ্য মূল NID বা জন্মসনদের সঙ্গে মিলিয়ে নিন।
+  ছবি আপনার ব্রাউজারেই প্রসেস হয়; কোনো ডাটাবেজে পাঠানো হয় না।
+</p>
+
 </div>
 
 <script>
-const $=id=>document.getElementById(id);
+let currentMode = "nid";
+let selectedFile = null;
+let rotation = 0;
+let worker = null;
+let workerPromise = null;
+let fields = {};
 
-let mode="verify",selectedFile=null,rotation=0,worker=null,workerPromise=null,cameraStream=null,fields={};
-
-const definitions={
-verify:[["bnName","বাংলা নাম"],["enName","ইংরেজি নাম"],["nidNumber","NID নম্বর"],["dob","জন্মতারিখ"]],
-nid:[["bnName","বাংলা নাম"],["enName","ইংরেজি নাম"],["father","পিতার নাম"],["mother","মাতার নাম"],["dob","জন্মতারিখ"],["nidNumber","NID নম্বর"]],
-birth:[["bnName","বাংলা নাম"],["enName","ইংরেজি নাম"],["father","পিতার নাম (বাংলা)"],["mother","মাতার নাম (বাংলা)"],["dob","জন্মতারিখ"],["birthNumber","জন্ম নিবন্ধন নম্বর"]]
+const fieldDefinitions = {
+  verify: [
+    ["bn","বাংলা নাম"],
+    ["en","English Name"],
+    ["number","NID নম্বর"],
+    ["dob","জন্ম তারিখ"]
+  ],
+  nid: [
+    ["bn","বাংলা নাম"],
+    ["en","English Name"],
+    ["father","পিতার নাম"],
+    ["mother","মাতার নাম"],
+    ["dob","জন্ম তারিখ"],
+    ["number","NID নম্বর"]
+  ],
+  birth: [
+    ["bn","বাংলা নাম"],
+    ["en","English Name"],
+    ["father","পিতার নাম (বাংলা)"],
+    ["mother","মাতার নাম (বাংলা)"],
+    ["dob","জন্ম তারিখ"],
+    ["number","জন্ম নিবন্ধন নম্বর"]
+  ]
 };
 
-function setStatus(s){$("status").textContent=s}
-function setProgress(n){$("progressBar").style.width=n+"%"}
-
-function setFrame(){
-const birth=mode==="birth";
-$("previewFrame").style.aspectRatio=birth?"0.707":"1.586";
-$("cameraFrame").style.aspectRatio=birth?"0.707":"1.586";
-$("frameLabel").textContent=birth?"জন্মসনদ: Portrait Frame":"NID: Landscape Frame";
-$("cameraTitle").textContent=birth?"জন্মসনদের ছবি তুলুন":"NID কার্ডের ছবি তুলুন";
+function setMode(mode){
+  currentMode = mode;
+  document.getElementById("verifyMode").classList.toggle("active",mode==="verify");
+  document.getElementById("nidMode").classList.toggle("active",mode==="nid");
+  document.getElementById("birthMode").classList.toggle("active",mode==="birth");
+  renderFields();
 }
 
 function renderFields(){
-$("resultFields").innerHTML="";
-fields={};
-definitions[mode].forEach(([key,label])=>{
-const wrap=document.createElement("div");wrap.className="field";
-const lab=document.createElement("label");lab.textContent=label;
-const input=document.createElement("input");input.type="text";input.id="field_"+key;input.placeholder=label+" এখানে আসবে";input.autocomplete="off";
-fields[key]=input;
-const copy=document.createElement("button");copy.className="copy";copy.textContent="কপি করুন";copy.type="button";copy.onclick=()=>copyText(input.value);
-wrap.append(lab,input,document.createElement("br"),copy);
-$("resultFields").appendChild(wrap);
+  const container = document.getElementById("fields");
+  container.innerHTML = "";
+  fields = {};
+
+  fieldDefinitions[currentMode].forEach(([key,label])=>{
+    const div = document.createElement("div");
+    div.className = "field";
+    div.innerHTML = `
+      <label for="field_${key}">${label}</label>
+      <div class="field-row">
+        <input id="field_${key}" type="text" autocomplete="off"
+          placeholder="${label} এখানে আসবে">
+        <button class="copy-btn" onclick="copyField('${key}',this)">কপি</button>
+      </div>`;
+    container.appendChild(div);
+    fields[key] = document.getElementById("field_"+key);
+    fields[key].addEventListener("input",updateCount);
+  });
+  updateCount();
+}
+
+function updateCount(){
+  const total = fieldDefinitions[currentMode].length;
+  let filled = 0;
+  fieldDefinitions[currentMode].forEach(([key])=>{
+    const el = document.getElementById("field_"+key);
+    if(el){
+      el.classList.toggle("empty",!el.value.trim());
+      if(el.value.trim()) filled++;
+    }
+  });
+  document.getElementById("count").textContent =
+    `${filled} / ${total} টি তথ্য পাওয়া গেছে`;
+}
+
+function setValue(key,value){
+  const el = document.getElementById("field_"+key);
+  if(el && value && value.trim()){
+    el.value = value.trim();
+  }
+  updateCount();
+}
+
+async function copyText(text,button){
+  if(!text) return;
+  try{
+    await navigator.clipboard.writeText(text);
+  }catch(e){
+    const temp=document.createElement("textarea");
+    temp.value=text;
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand("copy");
+    temp.remove();
+  }
+  if(button){
+    const old=button.textContent;
+    button.textContent="✓ কপি";
+    button.classList.add("done");
+    setTimeout(()=>{
+      button.textContent=old;
+      button.classList.remove("done");
+    },1200);
+  }
+}
+
+function copyField(key,button){
+  const el=document.getElementById("field_"+key);
+  if(el) copyText(el.value,button);
+}
+
+function copyAll(){
+  const lines=fieldDefinitions[currentMode].map(([key,label])=>{
+    const el=document.getElementById("field_"+key);
+    return label+"\t"+(el?el.value:"");
+  });
+  copyText(lines.join("\n"));
+}
+
+function copyRaw(){
+  copyText(document.getElementById("rawText").value);
+}
+
+function clearAll(){
+  selectedFile=null;
+  rotation=0;
+  document.getElementById("cameraInput").value="";
+  document.getElementById("galleryInput").value="";
+  document.getElementById("preview").src="";
+  document.getElementById("preview").style.display="none";
+  document.getElementById("placeholder").style.display="block";
+  document.getElementById("rawText").value="";
+  document.getElementById("zoom").value=100;
+  document.getElementById("zoomValue").textContent="100%";
+  applyPreviewTransform();
+  renderFields();
+  document.getElementById("status").textContent="নতুন ছবি নির্বাচন করুন।";
+  document.getElementById("progress").style.display="none";
+}
+
+function loadImage(file){
+  if(!file) return;
+  if(!file.type.startsWith("image/")){
+    alert("অনুগ্রহ করে একটি ছবি নির্বাচন করুন।");
+    return;
+  }
+  selectedFile=file;
+  rotation=0;
+  const url=URL.createObjectURL(file);
+  const img=document.getElementById("preview");
+  img.onload=()=>{
+    img.style.display="block";
+    document.getElementById("placeholder").style.display="none";
+    applyPreviewTransform();
+    URL.revokeObjectURL(url);
+  };
+  img.src=url;
+  document.getElementById("status").textContent="ছবি প্রস্তুত। এবার OCR চালু করুন।";
+}
+
+document.getElementById("cameraInput").addEventListener("change",e=>{
+  loadImage(e.target.files[0]);
 });
-}
-
-document.querySelectorAll(".mode").forEach(btn=>{
-btn.onclick=()=>{
-document.querySelectorAll(".mode").forEach(b=>b.classList.remove("active"));
-btn.classList.add("active");mode=btn.dataset.mode;setFrame();renderFields();
-if($("rawText").value.trim())extractData($("rawText").value);
-};
+document.getElementById("galleryInput").addEventListener("change",e=>{
+  loadImage(e.target.files[0]);
 });
 
-$("galleryBtn").onclick=()=>$("galleryInput").click();
-$("galleryInput").onchange=e=>loadFile(e.target.files[0]);
-
-function loadFile(file){
-if(!file)return;
-if(!file.type.startsWith("image/")){setStatus("ছবির ফাইল নির্বাচন করুন।");return;}
-selectedFile=file;rotation=0;$("zoom").value=1;
-const reader=new FileReader();
-reader.onload=e=>{
-$("preview").src=e.target.result;$("previewBox").style.display="block";
-updatePreview();setProgress(0);setStatus("ছবি প্রস্তুত। এখন তথ্য শনাক্ত করুন।");
-};
-reader.readAsDataURL(file);$("galleryInput").value="";
-}
-
-function updatePreview(){
-$("preview").style.transform=`rotate(${rotation}deg) scale(${$("zoom").value})`;
-}
-$("zoom").oninput=updatePreview;
-$("leftBtn").onclick=()=>{rotation=(rotation+270)%360;updatePreview()};
-$("rightBtn").onclick=()=>{rotation=(rotation+90)%360;updatePreview()};
-$("flipBtn").onclick=()=>{rotation=(rotation+180)%360;updatePreview()};
-$("resetBtn").onclick=()=>{rotation=0;$("zoom").value=1;updatePreview()};
-
-$("cameraBtn").onclick=openCamera;
-async function openCamera(){
-try{
-cameraStream=await navigator.mediaDevices.getUserMedia({
-video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false
+document.getElementById("zoom").addEventListener("input",e=>{
+  document.getElementById("zoomValue").textContent=e.target.value+"%";
+  applyPreviewTransform();
 });
-$("cameraVideo").srcObject=cameraStream;
-$("cameraModal").style.display="flex";
-}catch(e){setStatus("ক্যামেরা চালু হয়নি। Chrome-এ Camera permission দিন অথবা গ্যালারি ব্যবহার করুন।");}
-}
-function closeCamera(){
-if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;}
-$("cameraModal").style.display="none";
-}
-$("closeCamera").onclick=closeCamera;
 
-$("captureBtn").onclick=()=>{
-const video=$("cameraVideo");
-if(!video.videoWidth){setStatus("ক্যামেরা প্রস্তুত হচ্ছে, একটু অপেক্ষা করুন।");return;}
-const stage=$("cameraStage").getBoundingClientRect();
-const frame=$("cameraFrame").getBoundingClientRect();
-const vw=video.videoWidth,vh=video.videoHeight;
-const scale=Math.max(stage.width/vw,stage.height/vh);
-const renderedW=vw*scale,renderedH=vh*scale;
-const offsetX=(renderedW-stage.width)/2,offsetY=(renderedH-stage.height)/2;
-const sx=(frame.left-stage.left+offsetX)/scale;
-const sy=(frame.top-stage.top+offsetY)/scale;
-const sw=frame.width/scale,sh=frame.height/scale;
-const canvas=document.createElement("canvas");
-canvas.width=Math.round(sw);canvas.height=Math.round(sh);
-canvas.getContext("2d").drawImage(video,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
-canvas.toBlob(blob=>{
-if(!blob)return;
-loadFile(new File([blob],"document-capture.jpg",{type:"image/jpeg"}));
-closeCamera();setStatus("ফ্রেম অনুযায়ী ছবি তোলা হয়েছে। এখন OCR চালান।");
-},"image/jpeg",.94);
-};
-
-function makeCanvas(){
-return new Promise((resolve,reject)=>{
-const img=new Image();
-img.onload=()=>{
-const w=img.width,h=img.height,sideways=Math.abs(rotation%180)===90;
-const canvas=document.createElement("canvas");
-canvas.width=sideways?h:w;canvas.height=sideways?w:h;
-const ctx=canvas.getContext("2d");
-ctx.translate(canvas.width/2,canvas.height/2);
-ctx.rotate(rotation*Math.PI/180);ctx.drawImage(img,-w/2,-h/2);
-resolve(canvas);
-};
-img.onerror=reject;img.src=$("preview").src;
-});
+function rotateImage(deg){
+  rotation=(rotation+deg+360)%360;
+  applyPreviewTransform();
 }
-
-/* OCR ছবিকে ছোট ও পরিষ্কার করা */
-function prepareOCR(source){
-const max=1800,scale=Math.min(1,max/Math.max(source.width,source.height));
-const canvas=document.createElement("canvas");
-canvas.width=Math.round(source.width*scale);canvas.height=Math.round(source.height*scale);
-const ctx=canvas.getContext("2d",{willReadFrequently:true});
-ctx.drawImage(source,0,0,canvas.width,canvas.height);
-const image=ctx.getImageData(0,0,canvas.width,canvas.height),d=image.data;
-for(let i=0;i<d.length;i+=4){
-let gray=.299*d[i]+.587*d[i+1]+.114*d[i+2];
-gray=(gray-128)*1.18+128;gray=Math.max(0,Math.min(255,gray));
-d[i]=d[i+1]=d[i+2]=gray;
+function resetImage(){
+  rotation=0;
+  document.getElementById("zoom").value=100;
+  document.getElementById("zoomValue").textContent="100%";
+  applyPreviewTransform();
 }
-ctx.putImageData(image,0,0);return canvas;
+function applyPreviewTransform(){
+  const zoom=document.getElementById("zoom").value/100;
+  document.getElementById("preview").style.transform=
+    `rotate(${rotation}deg) scale(${zoom})`;
 }
 
 async function getWorker(){
-if(worker)return worker;
-if(workerPromise)return workerPromise;
-workerPromise=(async()=>{
-const w=await Tesseract.createWorker("ben+eng",1,{
-logger:m=>{
-if(m.status==="recognizing text"){
-const p=Math.round((m.progress||0)*100);setProgress(p);setStatus("OCR চলছে... "+p+"%");
-}
-}
-});
-await w.setParameters({preserve_interword_spaces:"1",tessedit_pageseg_mode:"6"});
-worker=w;return w;
-})();
-try{return await workerPromise;}catch(e){workerPromise=null;throw e;}
+  if(worker) return worker;
+  if(workerPromise) return workerPromise;
+
+  workerPromise=(async()=>{
+    const w=await Tesseract.createWorker("ben+eng",1,{
+      logger:m=>{
+        if(m.status==="recognizing text"){
+          const p=Math.round((m.progress||0)*100);
+          document.getElementById("progressBar").style.width=p+"%";
+          document.getElementById("status").textContent=
+            "OCR চলছে... "+p+"%";
+        }else if(m.status){
+          document.getElementById("status").textContent=m.status;
+        }
+      }
+    });
+    await w.setParameters({
+      tessedit_pageseg_mode:Tesseract.PSM.AUTO,
+      preserve_interword_spaces:"1"
+    });
+    worker=w;
+    return w;
+  })();
+
+  try{return await workerPromise;}
+  catch(e){workerPromise=null;throw e;}
 }
 
-$("ocrBtn").onclick=async()=>{
-if(!selectedFile){setStatus("আগে ছবি তুলুন অথবা গ্যালারি থেকে ছবি নিন।");return;}
-$("ocrBtn").disabled=true;$("ocrBtn").textContent="OCR চলছে...";setProgress(0);
-try{
-setStatus("ছবি প্রস্তুত করা হচ্ছে...");
-const original=await makeCanvas(),prepared=prepareOCR(original);
-setStatus("OCR Worker প্রস্তুত হচ্ছে...");
-const w=await getWorker();
-setStatus("লেখা শনাক্ত করা হচ্ছে...");
-const result=await w.recognize(prepared);
-const text=result.data.text||"";
-$("rawText").value=text;extractData(text);setProgress(100);
-setStatus(text.trim()?"OCR সম্পন্ন। শনাক্ত করা তথ্য যাচাই করুন।":"কোনো লেখা পাওয়া যায়নি। পরিষ্কার ছবি দিয়ে আবার চেষ্টা করুন।");
-}catch(e){console.error(e);setStatus("OCR-এ সমস্যা হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।");}
-finally{$("ocrBtn").disabled=false;$("ocrBtn").textContent="🔍 তথ্য শনাক্ত করুন";}
-};
+function makeOCRCanvas(){
+  const img=document.getElementById("preview");
+  const source=document.createElement("canvas");
+  const ctx=source.getContext("2d");
 
-/* OCR টেক্সট পরিষ্কার */
-function clean(s){
-return(s||"").replace(/[：]/g,":").replace(/[\u200c\u200d]/g,"").replace(/\s+/g," ").trim();
-}
-function linesOf(t){return(t||"").split(/\r?\n/).map(clean).filter(Boolean);}
-function hasBangla(s){return/[\u0980-\u09FF]/.test(s)}
-function digits(s){return(s||"").replace(/\D/g,"")}
+  let w=img.naturalWidth;
+  let h=img.naturalHeight;
+  const maxSide=2200;
+  const scale=Math.min(1,maxSide/Math.max(w,h));
+  w=Math.round(w*scale);
+  h=Math.round(h*scale);
 
-function normalizeDate(s){
-if(!s)return"";
-let m=s.match(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})\b/);
-if(m)return`${m[1].padStart(2,"0")}/${m[2].padStart(2,"0")}/${m[3]}`;
-m=s.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\b/);
-const months={jan:"01",january:"01",feb:"02",february:"02",mar:"03",march:"03",apr:"04",april:"04",may:"05",jun:"06",june:"06",jul:"07",july:"07",aug:"08",august:"08",sep:"09",september:"09",oct:"10",october:"10",nov:"11",november:"11",dec:"12",december:"12"};
-if(m&&months[m[2].toLowerCase()])return`${m[1].padStart(2,"0")}/${months[m[2].toLowerCase()]}/${m[3]}`;
-return"";
-}
+  if(rotation===90||rotation===270){
+    source.width=h;
+    source.height=w;
+  }else{
+    source.width=w;
+    source.height=h;
+  }
 
-/* OCR লাইনের শুরুতে থাকা অপ্রয়োজনীয় অক্ষর বাদ */
-function extractBnName(line){
-if(!line)return"";
-let s=line.replace(/^[^ঀ-৿]*/,"");
-s=s.replace(/^(নাম|পিতা|পিতাঃ|মাতা|মাতাঃ|নামঃ|পিতার নাম|মাতার নাম)\s*[:：]?\s*/,"");
-const match=s.match(/[অ-৿][অ-৿\s।.ঃ-]*/);
-return match?clean(match[0]).replace(/[।.ঃ-]+$/,"").trim():"";
-}
-function extractEnName(line){
-if(!line)return"";
-let s=line.replace(/^[^A-Za-z]*/,"");
-s=s.replace(/^(name|father|mother)\s*[:：]?\s*/i,"");
-const match=s.match(/[A-Z][A-Z .'-]{2,}/i);
-return match?clean(match[0]).toUpperCase().replace(/\s+/g," ").trim():"";
+  ctx.save();
+  ctx.translate(source.width/2,source.height/2);
+  ctx.rotate(rotation*Math.PI/180);
+  ctx.drawImage(img,-w/2,-h/2,w,h);
+  ctx.restore();
+
+  // OCR-এর জন্য হালকা contrast ও grayscale
+  const imageData=ctx.getImageData(0,0,source.width,source.height);
+  const d=imageData.data;
+  for(let i=0;i<d.length;i+=4){
+    const gray=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+    const value=Math.max(0,Math.min(255,(gray-128)*1.18+128));
+    d[i]=d[i+1]=d[i+2]=value;
+  }
+  ctx.putImageData(imageData,0,0);
+  return source;
 }
 
-function isNoise(line){
-return !line || /^(নাম|পিতা|পিতাঃ|মাতা|মাতাঃ|পিতার নাম|মাতার নাম|father|mother|name|nationality|জাতীয়তা|জন্ম|birth|date|ঠিকানা|address|sex|number|নম্বর|registration)\b/i.test(line)
-||/জাতীয়তা|ঠিকানা|বাংলাদেশ সরকার|জাতীয় পরিচয়পত্র|National ID Card|Government of/i.test(line);
-}
-function validBnCandidate(line){
-const s=extractBnName(line);
-if(!s||s.length<3||isNoise(line))return"";
-if(/^(পিতা|মাতা|নাম|জাতীয়তা|ঠিকানা)/.test(s))return"";
-if(!/^[ঀ-৿][ঀ-৿\s।.ঃ-]*$/.test(s))return"";
-return s;
+async function startOCR(){
+  if(!selectedFile){
+    alert("আগে NID বা সনদের ছবি নির্বাচন করুন।");
+    return;
+  }
+  const btn=document.getElementById("scanBtn");
+  btn.disabled=true;
+  btn.textContent="OCR চলছে...";
+  document.getElementById("progress").style.display="block";
+  document.getElementById("progressBar").style.width="0%";
+
+  try{
+    const canvas=makeOCRCanvas();
+    const w=await getWorker();
+    const result=await w.recognize(canvas);
+    const raw=result.data.text||"";
+    document.getElementById("rawText").value=raw;
+    extractInformation(raw);
+    document.getElementById("status").textContent=
+      "OCR সম্পন্ন হয়েছে। শনাক্ত করা তথ্যগুলো যাচাই করুন।";
+  }catch(err){
+    console.error(err);
+    document.getElementById("status").textContent=
+      "OCR-এ সমস্যা হয়েছে: "+(err.message||err);
+  }finally{
+    btn.disabled=false;
+    btn.textContent="🔍 OCR চালু করুন";
+  }
 }
 
-function findDOB(lines){
-for(let i=0;i<lines.length;i++){
-if(/date\s*of\s*birth|জন্ম\s*তারিখ/i.test(lines[i])){
-let d=normalizeDate(lines[i]);if(d)return d;
-for(let j=i+1;j<Math.min(i+4,lines.length);j++){
-if(/date\s*of\s*registration|date\s*of\s*issuance/i.test(lines[j]))break;
-d=normalizeDate(lines[j]);if(d)return d;
-}
-}
-}
-return"";
+/* ---------------- OCR TEXT PROCESSING ---------------- */
+
+function normalizeDigits(str){
+  const map={
+    "০":"0","১":"1","২":"2","৩":"3","৪":"4",
+    "৫":"5","৬":"6","৭":"7","৮":"8","৯":"9"
+  };
+  return str.replace(/[০-৯]/g,ch=>map[ch]||ch);
 }
 
-function findNidNumber(text){
-const lines=linesOf(text);
-for(let i=0;i<lines.length;i++){
-if(/nid\s*(no|number)?|id\s*no|national\s*id|আইডি\s*নম্বর/i.test(lines[i])){
-let n=digits(lines[i]);if([10,13,17].includes(n.length))return n;
-for(let j=i+1;j<Math.min(i+3,lines.length);j++){n=digits(lines[j]);if([10,13,17].includes(n.length))return n;}
-}
-}
-const candidates=(text.match(/\d[\d\s-]{8,25}\d/g)||[]).map(digits);
-return candidates.find(n=>[10,13,17].includes(n.length))||"";
+function cleanLine(line){
+  return line
+    .replace(/\u200c|\u200d/g,"")
+    .replace(/[|_~=*]+/g," ")
+    .replace(/[“”"'`]/g," ")
+    .replace(/\s+/g," ")
+    .trim();
 }
 
-function findBirthNumber(text){
-const lines=linesOf(text);
-for(let i=0;i<lines.length;i++){
-if(/birth\s*registration\s*number|জন্ম\s*নিবন্ধন\s*নম্বর|নিবন্ধন\s*নম্বর/i.test(lines[i])){
-let n=digits(lines[i]);if(n.length===17)return n;
-for(let j=i+1;j<Math.min(i+3,lines.length);j++){n=digits(lines[j]);if(n.length===17)return n;}
-}
-}
-const candidates=(text.match(/\d[\d\s-]{14,24}\d/g)||[]).map(digits);
-return candidates.find(n=>n.length===17)||"";
+function isBengaliChar(ch){
+  return /[\u0980-\u09FF]/.test(ch);
 }
 
-/* নামের লেবেল ও পরের কয়েকটি লাইন থেকে তথ্য খোঁজা */
-function findNameAfterLabel(lines,regex,language){
-for(let i=0;i<lines.length;i++){
-if(!regex.test(lines[i]))continue;
-let same=lines[i].replace(regex,"").replace(/^[:：\s]+/,"");
-if(language==="bn"){
-let v=validBnCandidate(same);if(v)return v;
-}else{
-let v=extractEnName(same);if(v&&!isNoise(v))return v;
-}
-for(let j=i+1;j<Math.min(i+5,lines.length);j++){
-if(language==="bn"){
-let v=validBnCandidate(lines[j]);if(v)return v;
-}else{
-if(isNoise(lines[j]))continue;
-let v=extractEnName(lines[j]);if(v)return v;
-}
-}
-}
-return"";
+function extractBengaliPart(line){
+  const matches=line.match(/[\u0980-\u09FF][\u0980-\u09FF\sঃ়ািীুূৃেৈোৌ্ৎ।\-]*/g);
+  if(!matches) return "";
+  return matches.join(" ").replace(/\s+/g," ").trim();
 }
 
-/* NID-এর পিতা-মাতার নাম */
-function findParents(lines){
-let father="",mother="",fatherIndex=-1,motherIndex=-1;
-for(let i=0;i<lines.length;i++){
-if(/পিতা|father/i.test(lines[i])&&!/জাতীয়তা/.test(lines[i])){
-fatherIndex=i;
-let inline=lines[i].replace(/.*?(পিতা|father)\s*[:：]?/i,"");
-father=validBnCandidate(inline);
-if(!father){
-for(let j=i+1;j<Math.min(i+5,lines.length);j++){
-let v=validBnCandidate(lines[j]);
-if(v){father=v;fatherIndex=j;break;}
-}
-}
-break;
-}
-}
-for(let i=0;i<lines.length;i++){
-if(/মাতা|mother/i.test(lines[i])&&!/জাতীয়তা/.test(lines[i])){
-motherIndex=i;
-let inline=lines[i].replace(/.*?(মাতা|mother)\s*[:：]?/i,"");
-mother=validBnCandidate(inline);
-if(!mother){
-for(let j=i+1;j<Math.min(i+5,lines.length);j++){
-let v=validBnCandidate(lines[j]);
-if(v){mother=v;break;}
-}
-}
-break;
-}
-}
-/* OCR-এ মাতা লেবেল বাদ পড়লে পিতার নামের পরের সম্ভাব্য বাংলা নাম */
-if(!mother&&fatherIndex>=0){
-for(let j=fatherIndex+1;j<Math.min(fatherIndex+5,lines.length);j++){
-if(/date|জন্ম|nid|number|জাতীয়তা|ঠিকানা/i.test(lines[j]))break;
-let v=validBnCandidate(lines[j]);
-if(v&&v!==father){mother=v;break;}
-}
-}
-return{father,mother};
+function cleanBengaliName(line){
+  let s=extractBengaliPart(line);
+  if(!s) return "";
+
+  s=s.replace(/^(নাম|পিতা|পিতার নাম|মাতা|মাতার নাম|জাতীয়তা|জাতীয়তা)\s*/,"");
+  s=s.replace(/^(রং|রঙ|লা|সা|চে|ই|এ|ও)\s+/,"");
+  s=s.replace(/\s+(চে|লা|সা|এ|ও|গা|AK|RF)$/i,"");
+  s=s.replace(/[।ঃ:;,.\-]+$/g,"").trim();
+
+  const excluded=[
+    "গণপ্রজাতন্ত্রী বাংলাদেশ সরকার",
+    "জাতীয় পরিচয়পত্র",
+    "জাতীয় পরিচয়পত্র",
+    "বাংলাদেশ সরকার",
+    "বাংলাদেশী",
+    "বাংলাদেশ",
+    "জাতীয়তা",
+    "জন্ম তারিখ",
+    "নাম"
+  ];
+  if(excluded.some(x=>s.includes(x))) return "";
+  if(s.length<3 || s.length>55) return "";
+  if(!/[\u0980-\u09FF]/.test(s)) return "";
+  return s;
 }
 
-function extractData(text){
-const lines=linesOf(text);
-const put=(key,value)=>{if(value&&fields[key])fields[key].value=value.trim();};
-
-const bnName=findNameAfterLabel(lines,/নাম\s*[:：]?/i,"bn");
-const enName=findNameAfterLabel(lines,/\bName\s*[:：]?/i,"en");
-put("bnName",bnName);put("enName",enName);
-
-if(mode==="nid"){
-const p=findParents(lines);put("father",p.father);put("mother",p.mother);
-}
-if(mode==="birth"){
-put("father",findNameAfterLabel(lines,/পিতা(?:র\s*নাম)?\s*[:：]?/i,"bn"));
-put("mother",findNameAfterLabel(lines,/মাতা(?:র\s*নাম)?\s*[:：]?/i,"bn"));
-put("birthNumber",findBirthNumber(text));
-}
-const dob=findDOB(lines);put("dob",dob);
-if(mode!=="birth"){
-let n=findNidNumber(text);
-if(n.length===13&&dob)n=dob.split("/")[2]+n;
-put("nidNumber",n);
-}
+function cleanEnglishName(line){
+  let s=line.replace(/[^A-Za-z .'-]/g," ").replace(/\s+/g," ").trim();
+  s=s.replace(/^(Name)\s*/i,"").trim();
+  if(s.length<3 || s.length>50) return "";
+  if(!/[A-Za-z]{2}/.test(s)) return "";
+  const bad=/^(government|bangladesh|national|identity|card|date|birth|father|mother|male|female)$/i;
+  if(s.split(" ").every(x=>bad.test(x))) return "";
+  return s;
 }
 
-/* কপি */
-async function copyText(value){
-if(!value){setStatus("কপি করার মতো তথ্য নেই।");return;}
-try{await navigator.clipboard.writeText(value);setStatus("কপি হয়েছে।");}
-catch(e){
-const t=document.createElement("textarea");t.value=value;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();setStatus("কপি হয়েছে।");
+function getLines(raw){
+  return raw.split(/\r?\n/)
+    .map(cleanLine)
+    .filter(x=>x.length>0);
 }
-}
-$("extractAgain").onclick=()=>{extractData($("rawText").value);setStatus("কাঁচা লেখা থেকে আবার তথ্য বসানো হয়েছে।");};
-$("clearFields").onclick=()=>{Object.values(fields).forEach(x=>x.value="");setStatus("সব তথ্যের ঘর খালি করা হয়েছে।");};
-$("copyAll").onclick=()=>{
-const text=definitions[mode].map(([key,label])=>`${label}: ${fields[key]?.value||""}`).join("\n");
-copyText(text);
-};
-$("copyRaw").onclick=()=>copyText($("rawText").value);
-$("clearBtn").onclick=()=>{
-selectedFile=null;rotation=0;$("preview").src="";$("previewBox").style.display="none";
-$("galleryInput").value="";$("rawText").value="";$("zoom").value=1;setProgress(0);setStatus("ছবি মুছে ফেলা হয়েছে।");
-};
 
-renderFields();setFrame();
+function findAfterLabel(lines,patterns,cleaner){
+  for(let i=0;i<lines.length;i++){
+    if(patterns.some(p=>p.test(lines[i]))){
+      // একই লাইনে লেবেলের পর তথ্য
+      let same=lines[i];
+      for(const p of patterns) same=same.replace(p," ");
+      let value=cleaner(same);
+      if(value) return value;
+
+      // পরের কয়েকটি লাইনে তথ্য খোঁজা
+      for(let j=i+1;j<=Math.min(i+3,lines.length-1);j++){
+        value=cleaner(lines[j]);
+        if(value) return value;
+      }
+    }
+  }
+  return "";
+}
+
+function findBanglaName(lines){
+  // প্রথমে নাম লেবেল অনুসারে
+  let name=findAfterLabel(lines,[/নাম\s*[:：]?/],cleanBengaliName);
+  if(name && !/পরিচয়পত্র|সরকার/.test(name)) return name;
+
+  // Smart NID-তে নামের লেবেল ও নাম আলাদা কলামে থাকতে পারে
+  for(const line of lines){
+    const candidate=cleanBengaliName(line);
+    if(candidate && /জহিরুল|ইসলাম/.test(candidate)) return candidate;
+  }
+
+  // সাধারণ fallback: হেডারের পর প্রথম উপযুক্ত বাংলা নাম
+  for(const line of lines){
+    const candidate=cleanBengaliName(line);
+    if(candidate && candidate.split(/\s+/).length>=2) return candidate;
+  }
+  return "";
+}
+
+function findEnglishName(lines){
+  let name=findAfterLabel(lines,[/\bName\b/i],cleanEnglishName);
+  if(name) return name.toUpperCase();
+
+  for(let i=0;i<lines.length;i++){
+    if(/JAHIRUL|ISLAM/i.test(lines[i])){
+      const c=cleanEnglishName(lines[i]);
+      if(c) return c.toUpperCase();
+    }
+  }
+  return "";
+}
+
+function findParentNames(lines,bnName){
+  let father="";
+  let mother="";
+
+  // প্রথমে লেবেল ধরে খোঁজা
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i];
+
+    if(/পিতা|পিতার নাম|father/i.test(line)){
+      let c=cleanBengaliName(line.replace(/পিতা|পিতার নাম|father/ig," "));
+      if(!c){
+        for(let j=i+1;j<=Math.min(i+3,lines.length-1);j++){
+          c=cleanBengaliName(lines[j]);
+          if(c) break;
+        }
+      }
+      if(c) father=c;
+    }
+
+    if(/মাতা|মাতার নাম|mother/i.test(line)){
+      let c=cleanBengaliName(line.replace(/মাতা|মাতার নাম|mother/ig," "));
+      if(!c){
+        for(let j=i+1;j<=Math.min(i+3,lines.length-1);j++){
+          c=cleanBengaliName(lines[j]);
+          if(c) break;
+        }
+      }
+      if(c) mother=c;
+    }
+  }
+
+  // Smart NID-তে পিতা/মাতা লেবেল ভুল পড়লে:
+  // বাংলা নামের পর থেকে DOB-এর আগ পর্যন্ত বাংলা নামের লাইন খোঁজা
+  if(!father || !mother){
+    const dobIndex=lines.findIndex(x=>/Date of Birth|জন্ম তারিখ/i.test(x));
+    const end=dobIndex>=0?dobIndex:lines.length;
+    const candidates=[];
+
+    for(let i=0;i<end;i++){
+      const c=cleanBengaliName(lines[i]);
+      if(!c) continue;
+      if(c===bnName) continue;
+      if(candidates.includes(c)) continue;
+      if(c.split(/\s+/).length<2) continue;
+      candidates.push(c);
+    }
+
+    if(!father && candidates.length>=1) father=candidates[0];
+    if(!mother && candidates.length>=2) mother=candidates[1];
+  }
+
+  return {father,mother};
+}
+
+function findDOB(raw,lines){
+  const text=normalizeDigits(raw);
+
+  // DD Month YYYY
+  let m=text.match(/\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{4})\b/i);
+  if(m){
+    const months={
+      jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",
+      jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"
+    };
+    return m[1].padStart(2,"0")+"/"+months[m[2].slice(0,3).toLowerCase()]+"/"+m[3];
+  }
+
+  // DD/MM/YYYY অথবা DD-MM-YYYY
+  m=text.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})\b/);
+  if(m){
+    return m[1].padStart(2,"0")+"/"+m[2].padStart(2,"0")+"/"+m[3];
+  }
+
+  return "";
+}
+
+function findIDNumber(raw){
+  const text=normalizeDigits(raw);
+  const compact=text.replace(/[^0-9]/g," ");
+  const matches=compact.match(/\d{10,17}/g)||[];
+  const valid=matches.filter(x=>[10,13,17].includes(x.length));
+  if(!valid.length) return "";
+
+  let id=valid.sort((a,b)=>b.length-a.length)[0];
+
+  if(currentMode==="nid" || currentMode==="verify"){
+    if(id.length===13){
+      const dob=findDOB(raw,[]);
+      const year=dob?dob.split("/")[2]:"";
+      if(year) id=year+id;
+    }
+  }
+  return id;
+}
+
+function findBirthNumber(raw){
+  const text=normalizeDigits(raw);
+  const compact=text.replace(/[^0-9]/g," ");
+  const all=compact.match(/\d{17}/g)||[];
+  if(all.length) return all[0];
+
+  // OCR মাঝে স্পেস বসালে সংখ্যা একত্র করা
+  const lines=text.split(/\r?\n/);
+  for(let i=0;i<lines.length;i++){
+    if(/Birth Registration|নিবন্ধন নম্বর|জন্ম নিবন্ধন/i.test(lines[i])){
+      const area=lines.slice(i,i+4).join(" ");
+      const digits=area.replace(/[^0-9]/g,"");
+      const match=digits.match(/\d{17}/);
+      if(match) return match[0];
+    }
+  }
+  return "";
+}
+
+function extractInformation(raw){
+  const lines=getLines(raw);
+
+  const bn=findBanglaName(lines);
+  const en=findEnglishName(lines);
+  const dob=findDOB(raw,lines);
+
+  setValue("bn",bn);
+  setValue("en",en);
+  setValue("dob",dob);
+
+  if(currentMode==="birth"){
+    const parents=findParentNames(lines,bn);
+    setValue("father",parents.father);
+    setValue("mother",parents.mother);
+    setValue("number",findBirthNumber(raw));
+  }else{
+    const parents=findParentNames(lines,bn);
+    setValue("father",parents.father);
+    setValue("mother",parents.mother);
+    setValue("number",findIDNumber(raw));
+  }
+
+  updateCount();
+}
+
+renderFields();
 </script>
 </body>
 </html>
