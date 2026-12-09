@@ -376,7 +376,7 @@ return s.replace(/[০-৯]/g,ch=>map[ch]);
 
 function cleanLine(s){
 return s.replace(/\u200c|\u200d/g,"")
-.replace(/[|_~=*]+/g," ")
+.replace(/[|_\~=*]+/g," ")
 .replace(/[“”"']/g," ")
 .replace(/\s+/g," ").trim();
 }
@@ -532,7 +532,7 @@ if(remaining.length)mother=remaining[0];
 return {father,mother};
 }
 
-/* ---------- জন্মতারিখ শনাক্তকরণ: সংশোধিত ---------- */
+/* ---------- জন্মতারিখ শনাক্তকরণ ---------- */
 
 function wordsToNumber(s){
 const map={
@@ -570,7 +570,6 @@ june:"06",july:"07",august:"08",september:"09",october:"10",
 november:"11",december:"12"
 };
 
-/* Date of Birth In Word অংশটি আগে খুঁজবে */
 const labelRegex=/date\s+of\s+birth\s+in\s+words?/i;
 const labelMatch=labelRegex.exec(text);
 
@@ -578,14 +577,10 @@ let searchArea="";
 
 if(labelMatch){
 searchArea=text.slice(labelMatch.index+labelMatch[0].length);
-
-/* পরবর্তী অন্য তারিখের লেবেল এলে সেখানেই থামবে */
 const stopRegex=/date\s+of\s+(?:registration|insurance|issuance|issue)|date\s+of\s+birth(?!\s+in\s+words?)/i;
 const stop=stopRegex.exec(searchArea);
-
 if(stop)searchArea=searchArea.slice(0,stop.index);
 }else{
-/* OCR-এ লেবেল না এলেও সম্পূর্ণ লেখায় শব্দের তারিখ খুঁজবে */
 searchArea=text;
 }
 
@@ -602,8 +597,6 @@ const match=dateRegex.exec(normalized);
 
 if(match){
 const afterDate=normalized.slice(match.index+match[0].length);
-
-/* তারিখের পরের অংশ থেকেই বছর নেবে */
 const yearMatch=afterDate.match(/\btwo\s+thousand\s+([a-z]+(?:\s+[a-z]+)?)\b/i);
 
 if(yearMatch){
@@ -611,27 +604,27 @@ const year=wordsToNumber(yearMatch[1]);
 if(year)return d+"/"+mo+"/"+year;
 }
 
-/* OCR যদি শব্দে বছর না পড়ে, একই অংশে চার অঙ্কের বছর খুঁজবে */
 const numericYear=afterDate.match(/\b(19\d{2}|20\d{2})\b/);
 if(numericYear)return d+"/"+mo+"/"+numericYear[1];
 }
 }
 }
-
 return "";
 }
 
-/* শুধু Date of Birth লেবেলের কাছের সংখ্যার তারিখ নেবে */
+/* বাংলা জন্মতারিখের সংখ্যা থেকে ইংরেজি ফরম্যাট */
 function findNumericDOBNearLabel(raw){
 const text=normalizeDigits(raw);
-const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+const lines=text.split(/\r?\n/).map(x=>cleanLine(x)).filter(Boolean);
 
 for(let i=0;i<lines.length;i++){
-if(/date\s+of\s+birth/i.test(lines[i]) && !/date\s+of\s+birth\s+in\s+words?/i.test(lines[i])){
 
-const area=lines.slice(i,Math.min(i+4,lines.length)).join(" ");
+if(/জন্ম\s*তারিখ|জন্মতারিখ|date\s*of\s*birth/i.test(lines[i])){
 
-const match=area.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
+const area=lines.slice(i,Math.min(i+3,lines.length)).join(" ");
+
+const match=area.match(/(?:^|\D)(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4})(?!\d)/);
+
 if(match){
 const day=Number(match[1]);
 const month=Number(match[2]);
@@ -651,16 +644,12 @@ return "";
 function findDOB(raw){
 const text=normalizeDigits(raw);
 
-/* জন্মসনদের ক্ষেত্রে শব্দে লেখা DOB-কে অগ্রাধিকার */
 if(currentMode==="birth"){
 const wordDOB=parseBirthDateInWords(text);
 if(wordDOB)return wordDOB;
-
-/* শব্দের DOB না পেলে Date of Birth লেবেলের পাশের তারিখ */
 return findNumericDOBNearLabel(text);
 }
 
-/* NID-এর আগের নিয়ম */
 let m=text.match(/\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{4})\b/i);
 
 if(m){
@@ -727,42 +716,62 @@ function findBirthNumber(raw){
 const text=normalizeDigits(raw);
 const lines=text.split(/\r?\n/);
 
-/* নম্বরের লেবেল খুঁজবে */
 for(let i=0;i<lines.length;i++){
+
 const line=lines[i];
+
 const labelRegex=/Birth\s*Registration\s*(?:Number|No\.?)|জন্ম\s*নিবন্ধন\s*নম্বর|নিবন্ধন\s*নম্বর/i;
 const labelMatch=labelRegex.exec(line);
 
 if(!labelMatch)continue;
 
-/* লেবেলের পরের অংশে একই লাইনের ১৭ ডিজিটের নম্বর খুঁজবে */
-const afterLabel=line.slice(labelMatch.index+labelMatch[0].length);
-const sameLineMatch=afterLabel.match(/(?:^|\D)(\d{17})(?!\d)/);
+/* লেবেলের পরের অংশ */
+let area=line.slice(labelMatch.index+labelMatch[0].length);
 
-if(sameLineMatch)return sameLineMatch[1];
-
-/* OCR-এ লেবেল ও নম্বর আলাদা লাইনে থাকলে পরের লাইনগুলো পরীক্ষা করবে */
+/* পরের লাইনে নম্বর থাকলে সেটিও নেওয়া হবে */
 for(let j=i+1;j<Math.min(i+4,lines.length);j++){
-const candidateLine=normalizeDigits(lines[j]).trim();
 
-/* তারিখের লেবেলযুক্ত লাইন বাদ */
-if(/Date\s+of\s+(?:Registration|Issuance|Issue|Birth)/i.test(candidateLine))continue;
+const nextLine=lines[j];
 
-/* কোনো তারিখের অংশ বা অন্য লাইনের সংখ্যা জোড়া লাগাবে না */
-const numberMatch=candidateLine.match(/(?:^|\D)(\d{17})(?!\d)/);
-
-if(numberMatch)return numberMatch[1];
-}
+if(/নিবন্ধনের\s*তারিখ|সনদ\s*ইস্যুর\s*তারিখ|Date\s+of\s+(?:Registration|Issuance|Issue|Birth)/i.test(nextLine)){
+break;
 }
 
-/* লেবেল পাওয়া না গেলে অন্য কোনো সংখ্যা থেকে নম্বর অনুমান করবে না */
+if(/জন্ম\s*তারিখ|জন্মতারিখ|নাম:|পিতার নাম|মাতার নাম|লিঙ্গ/i.test(nextLine)){
+break;
+}
+
+area+=" "+nextLine;
+}
+
+/* OCR-এর ভুল চিহ্ন ও স্পেস বাদ দিয়ে সংখ্যা সংগ্রহ */
+const digits=normalizeDigits(area).replace(/[^0-9]/g,"");
+
+/* ১৭ ডিজিট পাওয়া গেলে নম্বর হিসেবে গ্রহণ */
+const match=digits.match(/\d{17}/);
+
+if(match)return match[0];
+}
+
 return "";
 }
 
 function extractInformation(raw){
 const lines=getLines(raw);
 const bn=findBanglaName(lines);
-const en=findEnglishName(lines);
+
+/* বাংলা জন্মসনদে English Name না থাকলে খালি রাখবে */
+let en="";
+
+if(currentMode==="birth"){
+const hasEnglishNameLabel=lines.some(line=>/\bName\b/i.test(line));
+if(hasEnglishNameLabel){
+en=findEnglishName(lines);
+}
+}else{
+en=findEnglishName(lines);
+}
+
 const dob=findDOB(raw);
 
 setField("bn",bn);
@@ -783,7 +792,13 @@ updateCount();
 
 function setField(key,value){
 const el=document.getElementById("field_"+key);
-if(el&&value)el.value=value;
+if(el){
+if(value){
+el.value=value;
+}else if(currentMode==="birth"&&(key==="en"||key==="dob"||key==="number")){
+el.value="";
+}
+}
 }
 
 renderFields();
