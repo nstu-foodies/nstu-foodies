@@ -16,7 +16,7 @@ header h2{margin:0 0 6px;font-size:22px}
 header p{margin:0;font-size:13px}
 .card{background:white;padding:14px;border-radius:13px;margin-bottom:13px;box-shadow:0 2px 9px #0000000c}
 h3{font-size:17px;margin:0 0 12px}
-.mode-buttons{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.mode-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .mode-buttons button{padding:11px 4px;border:1px solid #d1d5db;border-radius:8px;background:#f8fafc;font-weight:bold;font-size:12px;color:#334155}
 .mode-buttons button.active{background:#087f5b;color:white;border-color:#087f5b}
 .action-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
@@ -47,6 +47,10 @@ input[type=file]{display:none}
 #rawText{width:100%;min-height:150px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;line-height:1.6}
 #count{font-size:13px;font-weight:bold;color:#087f5b}
 .small-note{font-size:12px;color:#64748b;line-height:1.6}
+
+@media(max-width:500px){
+.mode-buttons{grid-template-columns:1fr 1fr}
+}
 @media(max-width:360px){
 body{padding:8px}
 .card{padding:10px}
@@ -71,6 +75,7 @@ body{padding:8px}
 <button id="verifyMode" onclick="setMode('verify')">NID Verification</button>
 <button id="nidMode" class="active" onclick="setMode('nid')">NID</button>
 <button id="birthMode" onclick="setMode('birth')">Birth Certificate</button>
+<button id="banglaBirthMode" onclick="setMode('banglaBirth')">Bangla Birth Certificate</button>
 </div>
 </div>
 
@@ -140,39 +145,73 @@ let worker=null;
 let workerPromise=null;
 
 const definitions={
-verify:[["bn","বাংলা নাম"],["en","English Name"],["number","NID নম্বর"],["dob","জন্ম তারিখ"]],
-nid:[["bn","বাংলা নাম"],["en","English Name"],["father","পিতার নাম"],["mother","মাতার নাম"],["dob","জন্ম তারিখ"],["number","NID নম্বর"]],
-birth:[["bn","বাংলা নাম"],["en","English Name"],["father","পিতার নাম (বাংলা)"],["mother","মাতার নাম (বাংলা)"],["dob","জন্ম তারিখ"],["number","জন্ম নিবন্ধন নম্বর"]]
+verify:[
+["bn","বাংলা নাম"],
+["en","English Name"],
+["number","NID নম্বর"],
+["dob","জন্ম তারিখ"]
+],
+nid:[
+["bn","বাংলা নাম"],
+["en","English Name"],
+["father","পিতার নাম"],
+["mother","মাতার নাম"],
+["dob","জন্ম তারিখ"],
+["number","NID নম্বর"]
+],
+birth:[
+["bn","বাংলা নাম"],
+["en","English Name"],
+["father","পিতার নাম (বাংলা)"],
+["mother","মাতার নাম (বাংলা)"],
+["dob","জন্ম তারিখ"],
+["number","জন্ম নিবন্ধন নম্বর"]
+],
+banglaBirth:[
+["bn","বাংলা নাম"],
+["en","English Name"],
+["father","পিতার নাম"],
+["mother","মাতার নাম"],
+["dob","জন্ম তারিখ"],
+["number","জন্ম নিবন্ধন নম্বর"]
+]
 };
 
 function setMode(mode){
 currentMode=mode;
-["verify","nid","birth"].forEach(x=>{
+
+["verify","nid","birth","banglaBirth"].forEach(x=>{
 document.getElementById(x+"Mode").classList.toggle("active",x===mode);
 });
+
 renderFields();
 }
 
 function renderFields(){
 const box=document.getElementById("fields");
 box.innerHTML="";
+
 definitions[currentMode].forEach(([key,label])=>{
 const div=document.createElement("div");
 div.className="field";
+
 div.innerHTML=`
 <label for="field_${key}">${label}</label>
 <div class="field-row">
 <input id="field_${key}" type="text" autocomplete="off" placeholder="${label} এখানে আসবে">
 <button class="copy-btn" onclick="copyField('${key}',this)">কপি</button>
 </div>`;
+
 box.appendChild(div);
 document.getElementById("field_"+key).addEventListener("input",updateCount);
 });
+
 updateCount();
 }
 
 function updateCount(){
 let filled=0;
+
 definitions[currentMode].forEach(([key])=>{
 const el=document.getElementById("field_"+key);
 if(el){
@@ -180,11 +219,14 @@ el.classList.toggle("empty",!el.value.trim());
 if(el.value.trim())filled++;
 }
 });
-document.getElementById("count").textContent=filled+" / "+definitions[currentMode].length+" টি তথ্য পাওয়া গেছে";
+
+document.getElementById("count").textContent=
+filled+" / "+definitions[currentMode].length+" টি তথ্য পাওয়া গেছে";
 }
 
 async function copyText(text,button){
 if(!text)return;
+
 try{
 await navigator.clipboard.writeText(text);
 }catch(e){
@@ -195,10 +237,12 @@ t.select();
 document.execCommand("copy");
 t.remove();
 }
+
 if(button){
 const old=button.textContent;
 button.textContent="✓ কপি";
 button.classList.add("done");
+
 setTimeout(()=>{
 button.textContent=old;
 button.classList.remove("done");
@@ -225,6 +269,7 @@ copyText(document.getElementById("rawText").value);
 function clearAll(){
 selectedFile=null;
 rotation=0;
+
 document.getElementById("cameraInput").value="";
 document.getElementById("galleryInput").value="";
 document.getElementById("preview").src="";
@@ -233,8 +278,10 @@ document.getElementById("placeholder").style.display="block";
 document.getElementById("rawText").value="";
 document.getElementById("zoom").value=100;
 document.getElementById("zoomValue").textContent="100%";
+
 applyTransform();
 renderFields();
+
 document.getElementById("status").textContent="নতুন ছবি নির্বাচন করুন।";
 document.getElementById("progress").style.display="none";
 document.getElementById("progressBar").style.width="0%";
@@ -242,20 +289,25 @@ document.getElementById("progressBar").style.width="0%";
 
 function loadImage(file){
 if(!file)return;
+
 if(!file.type.startsWith("image/")){
 alert("একটি ছবি নির্বাচন করুন।");
 return;
 }
+
 selectedFile=file;
 rotation=0;
+
 const url=URL.createObjectURL(file);
 const img=document.getElementById("preview");
+
 img.onload=()=>{
 img.style.display="block";
 document.getElementById("placeholder").style.display="none";
 applyTransform();
 URL.revokeObjectURL(url);
 };
+
 img.src=url;
 document.getElementById("status").textContent="ছবি প্রস্তুত। OCR চালু করুন।";
 }
@@ -282,7 +334,8 @@ applyTransform();
 
 function applyTransform(){
 const z=document.getElementById("zoom").value/100;
-document.getElementById("preview").style.transform=`rotate(${rotation}deg) scale(${z})`;
+document.getElementById("preview").style.transform=
+`rotate(${rotation}deg) scale(${z})`;
 }
 
 async function getWorker(){
@@ -299,6 +352,7 @@ document.getElementById("status").textContent="OCR চলছে... "+p+"%";
 }
 }
 });
+
 await w.setParameters({preserve_interword_spaces:"1"});
 worker=w;
 return w;
@@ -315,6 +369,7 @@ throw e;
 function makeCanvas(){
 const img=document.getElementById("preview");
 let w=img.naturalWidth,h=img.naturalHeight;
+
 const scale=Math.min(1,2200/Math.max(w,h));
 w=Math.round(w*scale);
 h=Math.round(h*scale);
@@ -329,12 +384,14 @@ ctx.rotate(rotation*Math.PI/180);
 ctx.drawImage(img,-w/2,-h/2,w,h);
 
 const data=ctx.getImageData(0,0,c.width,c.height);
+
 for(let i=0;i<data.data.length;i+=4){
 const d=data.data;
 const g=.299*d[i]+.587*d[i+1]+.114*d[i+2];
 const v=Math.max(0,Math.min(255,(g-128)*1.15+128));
 d[i]=d[i+1]=d[i+2]=v;
 }
+
 ctx.putImageData(data,0,0);
 return c;
 }
@@ -348,6 +405,7 @@ return;
 const btn=document.getElementById("scanBtn");
 btn.disabled=true;
 btn.textContent="OCR চলছে...";
+
 document.getElementById("progress").style.display="block";
 document.getElementById("progressBar").style.width="0%";
 
@@ -355,8 +413,10 @@ try{
 const w=await getWorker();
 const result=await w.recognize(makeCanvas());
 const raw=result.data.text||"";
+
 document.getElementById("rawText").value=raw;
 extractInformation(raw);
+
 document.getElementById("status").textContent="OCR সম্পন্ন হয়েছে। তথ্য যাচাই করুন।";
 }catch(e){
 console.error(e);
@@ -390,7 +450,6 @@ const matches=line.match(/[\u0980-\u09FF][\u0980-\u09FF\sঃ়ািীুূ�
 return matches?matches.join(" ").replace(/\s+/g," ").trim():"";
 }
 
-/* নাম পরিষ্কার এবং মো/মোছা-তে বিসর্গ যোগ */
 function cleanBengaliName(line){
 let s=extractBengaliPart(line);
 if(!s)return "";
@@ -421,15 +480,19 @@ const bad=[
 if(bad.some(x=>s.includes(x)))return "";
 if(s.length<3||s.length>55)return "";
 if(!/[\u0980-\u09FF]/.test(s))return "";
+
 return s;
 }
 
 function cleanEnglishName(line){
 let s=line.replace(/[^A-Za-z .'-]/g," ").replace(/\s+/g," ").trim();
 s=s.replace(/^Name\s*/i,"").trim();
+
 if(s.length<3||s.length>50)return "";
 if(!/[A-Za-z]{2}/.test(s))return "";
+
 if(/^(government|bangladesh|national|identity|card|date|birth|father|mother|male|female)$/i.test(s))return "";
+
 return s;
 }
 
@@ -455,6 +518,7 @@ for(const line of lines){
 const c=cleanBengaliName(line);
 if(c&&c.split(/\s+/).length>=2)return c;
 }
+
 return "";
 }
 
@@ -475,6 +539,7 @@ for(const line of lines){
 const c=cleanEnglishName(line);
 if(c&&/^[A-Z .'-]+$/.test(c)&&c.split(/\s+/).length>=2)return c.toUpperCase();
 }
+
 return "";
 }
 
@@ -532,7 +597,7 @@ if(remaining.length)mother=remaining[0];
 return {father,mother};
 }
 
-/* ---------- জন্মতারিখ শনাক্তকরণ ---------- */
+/* ---------- জন্মতারিখ শনাক্তকরণ: Mixed Birth Certificate ---------- */
 
 function wordsToNumber(s){
 const map={
@@ -547,6 +612,7 @@ let total=0;
 s.toLowerCase().replace(/-/g," ").split(/\s+/).forEach(w=>{
 if(map[w])total+=map[w];
 });
+
 return total?String(2000+total):"";
 }
 
@@ -577,8 +643,10 @@ let searchArea="";
 
 if(labelMatch){
 searchArea=text.slice(labelMatch.index+labelMatch[0].length);
+
 const stopRegex=/date\s+of\s+(?:registration|insurance|issuance|issue)|date\s+of\s+birth(?!\s+in\s+words?)/i;
 const stop=stopRegex.exec(searchArea);
+
 if(stop)searchArea=searchArea.slice(0,stop.index);
 }else{
 searchArea=text;
@@ -609,21 +677,18 @@ if(numericYear)return d+"/"+mo+"/"+numericYear[1];
 }
 }
 }
+
 return "";
 }
 
-/* বাংলা জন্মতারিখের সংখ্যা থেকে ইংরেজি ফরম্যাট */
 function findNumericDOBNearLabel(raw){
 const text=normalizeDigits(raw);
-const lines=text.split(/\r?\n/).map(x=>cleanLine(x)).filter(Boolean);
+const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 
 for(let i=0;i<lines.length;i++){
-
-if(/জন্ম\s*তারিখ|জন্মতারিখ|date\s*of\s*birth/i.test(lines[i])){
-
-const area=lines.slice(i,Math.min(i+3,lines.length)).join(" ");
-
-const match=area.match(/(?:^|\D)(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4})(?!\d)/);
+if(/date\s+of\s+birth/i.test(lines[i])&&!/date\s+of\s+birth\s+in\s+words?/i.test(lines[i])){
+const area=lines.slice(i,Math.min(i+4,lines.length)).join(" ");
+const match=area.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
 
 if(match){
 const day=Number(match[1]);
@@ -647,6 +712,7 @@ const text=normalizeDigits(raw);
 if(currentMode==="birth"){
 const wordDOB=parseBirthDateInWords(text);
 if(wordDOB)return wordDOB;
+
 return findNumericDOBNearLabel(text);
 }
 
@@ -696,6 +762,7 @@ const area=lines.slice(i,i+2)
 
 const groups=area.match(/\d+/g)||[];
 const joined=groups.join("");
+
 if([10,13,17].includes(joined.length))candidates.push(joined);
 }
 
@@ -708,70 +775,205 @@ const dob=findDOB(raw);
 const year=dob?dob.split("/")[2]:"";
 if(year)id=year+id;
 }
+
 return id;
 }
 
-/* ---------- শুধু জন্মনিবন্ধন নম্বর শনাক্তকরণ ---------- */
+/* ---------- Mixed Birth Certificate: পুরোনো নম্বর শনাক্তকরণ ---------- */
+
 function findBirthNumber(raw){
 const text=normalizeDigits(raw);
 const lines=text.split(/\r?\n/);
 
 for(let i=0;i<lines.length;i++){
-
 const line=lines[i];
-
 const labelRegex=/Birth\s*Registration\s*(?:Number|No\.?)|জন্ম\s*নিবন্ধন\s*নম্বর|নিবন্ধন\s*নম্বর/i;
 const labelMatch=labelRegex.exec(line);
 
 if(!labelMatch)continue;
 
-/* লেবেলের পরের অংশ */
-let area=line.slice(labelMatch.index+labelMatch[0].length);
+const afterLabel=line.slice(labelMatch.index+labelMatch[0].length);
+const sameLineMatch=afterLabel.match(/(?:^|\D)(\d{17})(?!\d)/);
 
-/* পরের লাইনে নম্বর থাকলে সেটিও নেওয়া হবে */
+if(sameLineMatch)return sameLineMatch[1];
+
 for(let j=i+1;j<Math.min(i+4,lines.length);j++){
+const candidateLine=normalizeDigits(lines[j]).trim();
 
-const nextLine=lines[j];
+if(/Date\s+of\s+(?:Registration|Issuance|Issue|Birth)/i.test(candidateLine))continue;
 
-if(/নিবন্ধনের\s*তারিখ|সনদ\s*ইস্যুর\s*তারিখ|Date\s+of\s+(?:Registration|Issuance|Issue|Birth)/i.test(nextLine)){
-break;
+const numberMatch=candidateLine.match(/(?:^|\D)(\d{17})(?!\d)/);
+
+if(numberMatch)return numberMatch[1];
 }
-
-if(/জন্ম\s*তারিখ|জন্মতারিখ|নাম:|পিতার নাম|মাতার নাম|লিঙ্গ/i.test(nextLine)){
-break;
-}
-
-area+=" "+nextLine;
-}
-
-/* OCR-এর ভুল চিহ্ন ও স্পেস বাদ দিয়ে সংখ্যা সংগ্রহ */
-const digits=normalizeDigits(area).replace(/[^0-9]/g,"");
-
-/* ১৭ ডিজিট পাওয়া গেলে নম্বর হিসেবে গ্রহণ */
-const match=digits.match(/\d{17}/);
-
-if(match)return match[0];
 }
 
 return "";
 }
 
+/* ---------- নতুন Bangla Birth Certificate-এর আলাদা ফাংশন ---------- */
+
+/* বাংলা জন্মসনদের জন্মতারিখ */
+function findBanglaBirthDOB(raw){
+const text=normalizeDigits(raw);
+const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+
+for(let i=0;i<lines.length;i++){
+if(/জন্ম\s*তারিখ|জন্মতারিখ/.test(lines[i])){
+const area=lines.slice(i,Math.min(i+3,lines.length)).join(" ");
+const match=area.match(/(?:^|\D)(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4})(?!\d)/);
+
+if(match){
+const day=Number(match[1]);
+const month=Number(match[2]);
+const year=Number(match[3]);
+
+if(day>=1&&day<=31&&month>=1&&month<=12&&year>=1900&&year<=2100){
+return String(day).padStart(2,"0")+"/"+String(month).padStart(2,"0")+"/"+year;
+}
+}
+}
+}
+
+return "";
+}
+
+/* বাংলা জন্মসনদের নাম */
+function findBanglaBirthName(lines){
+for(let i=0;i<lines.length;i++){
+const line=lines[i];
+
+if(/^(?:নাম)\s*[:：]?\s*/.test(line)){
+let value=line.replace(/^(?:নাম)\s*[:：]?\s*/,"");
+let name=cleanBengaliName(value);
+if(name)return name;
+
+for(let j=i+1;j<Math.min(i+3,lines.length);j++){
+if(/পিতা|পিতার|মাতা|মাতার|জন্ম|জাতীয়তা|জাতীয়তা/.test(lines[j]))break;
+name=cleanBengaliName(lines[j]);
+if(name)return name;
+}
+}
+}
+
+return "";
+}
+
+/* বাংলা জন্মসনদের পিতার নাম */
+function findBanglaBirthFather(lines,bnName){
+for(let i=0;i<lines.length;i++){
+if(/পিতার?\s*নাম|প্তার\s*নাম|পিতা\s*নাম/.test(lines[i])){
+let value=lines[i].replace(/.*?(?:পিতার?\s*নাম|প্তার\s*নাম|পিতা\s*নাম)\s*[:：]?/,"");
+let name=cleanBengaliName(value);
+
+if(name&&name!==bnName)return name;
+
+for(let j=i+1;j<Math.min(i+3,lines.length);j++){
+if(/মাতার?\s*নাম|মাতা\s*নাম|জন্ম\s*তারিখ|জাতীয়তা|জাতীয়তা/.test(lines[j]))break;
+name=cleanBengaliName(lines[j]);
+if(name&&name!==bnName)return name;
+}
+}
+}
+
+return "";
+}
+
+/* বাংলা জন্মসনদের মাতার নাম */
+function findBanglaBirthMother(lines,bnName,father){
+for(let i=0;i<lines.length;i++){
+if(/মাতার?\s*নাম|মাতা\s*নাম/.test(lines[i])){
+let value=lines[i].replace(/.*?(?:মাতার?\s*নাম|মাতা\s*নাম)\s*[:：]?/,"");
+let name=cleanBengaliName(value);
+
+if(name&&name!==bnName&&name!==father)return name;
+
+for(let j=i+1;j<Math.min(i+3,lines.length);j++){
+if(/পিতার?\s*নাম|জন্ম\s*তারিখ|জাতীয়তা|জাতীয়তা/.test(lines[j]))break;
+name=cleanBengaliName(lines[j]);
+if(name&&name!==bnName&&name!==father)return name;
+}
+}
+}
+
+return "";
+}
+
+/* বাংলা জন্মসনদের ১৭ ডিজিট নম্বর */
+function findBanglaBirthNumber(raw){
+const text=normalizeDigits(raw);
+const lines=text.split(/\r?\n/);
+
+for(let i=0;i<lines.length;i++){
+const line=lines[i];
+
+const labelRegex=/জন্ম\s*নিবন্ধন\s*নম্বর|নিবন্ধন\s*নম্বর/;
+const labelMatch=labelRegex.exec(line);
+
+if(!labelMatch)continue;
+
+let area=line.slice(labelMatch.index+labelMatch[0].length);
+
+/* নম্বরের পরের লাইনে বাক্সের ডিজিট থাকলে সেটিও নেবে */
+for(let j=i+1;j<Math.min(i+4,lines.length);j++){
+const next=lines[j];
+
+if(/নাম\s*[:：]|পিতার?\s*নাম|প্তার\s*নাম|মাতার?\s*নাম|জন্ম\s*তারিখ|জন্মতারিখ|লিঙ্গ|জাতীয়তা|জাতীয়তা/.test(next))break;
+
+area+=" "+next;
+}
+
+const digits=normalizeDigits(area).replace(/\D/g,"");
+
+/* ঠিক ১৭ ডিজিট ছাড়া কোনো নম্বর দেখাবে না */
+if(digits.length===17)return digits;
+}
+
+return "";
+}
+
+/* নতুন মোডের আলাদা তথ্য শনাক্তকরণ */
+function extractBanglaBirthInformation(raw){
+const lines=getLines(raw);
+
+const bn=findBanglaBirthName(lines);
+const father=findBanglaBirthFather(lines,bn);
+const mother=findBanglaBirthMother(lines,bn,father);
+const dob=findBanglaBirthDOB(raw);
+const number=findBanglaBirthNumber(raw);
+
+setFieldDirect("bn",bn);
+
+/* এই মোডে English Name ইচ্ছাকৃতভাবে ফাঁকা */
+setFieldDirect("en","");
+
+setFieldDirect("father",father);
+setFieldDirect("mother",mother);
+setFieldDirect("dob",dob);
+setFieldDirect("number",number);
+
+updateCount();
+}
+
+function setFieldDirect(key,value){
+const el=document.getElementById("field_"+key);
+if(el)el.value=value||"";
+}
+
+/* ---------- মূল তথ্য শনাক্তকরণ ---------- */
+
 function extractInformation(raw){
+
+/* নতুন Bangla Birth Certificate মোড */
+if(currentMode==="banglaBirth"){
+extractBanglaBirthInformation(raw);
+return;
+}
+
+/* নিচের পুরোনো নিয়মগুলো আগের মতোই */
 const lines=getLines(raw);
 const bn=findBanglaName(lines);
-
-/* বাংলা জন্মসনদে English Name না থাকলে খালি রাখবে */
-let en="";
-
-if(currentMode==="birth"){
-const hasEnglishNameLabel=lines.some(line=>/\bName\b/i.test(line));
-if(hasEnglishNameLabel){
-en=findEnglishName(lines);
-}
-}else{
-en=findEnglishName(lines);
-}
-
+const en=findEnglishName(lines);
 const dob=findDOB(raw);
 
 setField("bn",bn);
@@ -787,18 +989,13 @@ setField("number",findBirthNumber(raw));
 }else{
 setField("number",findIDNumber(raw));
 }
+
 updateCount();
 }
 
 function setField(key,value){
 const el=document.getElementById("field_"+key);
-if(el){
-if(value){
-el.value=value;
-}else if(currentMode==="birth"&&(key==="en"||key==="dob"||key==="number")){
-el.value="";
-}
-}
+if(el&&value)el.value=value;
 }
 
 renderFields();
