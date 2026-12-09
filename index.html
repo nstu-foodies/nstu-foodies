@@ -398,11 +398,9 @@ if(!s)return "";
 s=s.replace(/^(নাম|পিতা|পিতার নাম|মাতা|মাতার নাম)\s*/,"");
 s=s.replace(/^(রং|রঙ|লা|সা|চে|ই|এ|ও)\s+/,"");
 
-/* সাধারণ বিরামচিহ্ন সরাবে, কিন্তু বাংলা বিসর্গ ঃ রাখবে */
 s=s.replace(/[।:;,.\\-]+/g," ");
 s=s.replace(/\s+/g," ").trim();
 
-/* মোছা আগে ঠিক করতে হবে, তারপর মো */
 s=s.replace(/^মোছা(?:ঃ)?(?=\s|$)/,"মোছাঃ");
 s=s.replace(/^মো(?!ছা)(?:ঃ)?(?=\s|$)/,"মোঃ");
 
@@ -492,7 +490,6 @@ if(c.split(/\s+/).length<2)continue;
 if(!candidates.includes(c))candidates.push(c);
 }
 
-/* লেবেল থাকলে সরাসরি খোঁজা */
 for(let i=0;i<lines.length;i++){
 if(/পিতা|পিতার|father|por|pita/i.test(lines[i])){
 let c=cleanBengaliName(lines[i]);
@@ -508,12 +505,10 @@ if(father)break;
 }
 }
 
-/* Smart NID-তে পিতার লেবেল ভুল পড়লে মোঃ/মোছাঃ দিয়ে শুরু হওয়া নাম */
 if(!father){
 father=candidates.find(x=>/^(মোঃ|মোছাঃ)/.test(x))||"";
 }
 
-/* মাতা লেবেল পাওয়া গেলে */
 for(let i=0;i<lines.length;i++){
 if(/মাতা|মাতার|mother/i.test(lines[i])){
 let c=cleanBengaliName(lines[i]);
@@ -529,7 +524,6 @@ if(mother)break;
 }
 }
 
-/* লেবেল হারিয়ে গেলে: পিতার নামের পরের উপযুক্ত নাম মাতার নাম */
 if(!mother){
 const remaining=candidates.filter(x=>x!==bnName&&x!==father);
 if(remaining.length)mother=remaining[0];
@@ -538,22 +532,26 @@ if(remaining.length)mother=remaining[0];
 return {father,mother};
 }
 
-/* জন্মতারিখ */
-function findDOB(raw){
-const text=normalizeDigits(raw);
+/* ---------- জন্মতারিখ শনাক্তকরণ: সংশোধিত ---------- */
 
-let m=text.match(/\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{4})\b/i);
+function wordsToNumber(s){
+const map={
+one:1,two:2,three:3,four:4,five:5,six:6,
+seven:7,eight:8,nine:9,ten:10,eleven:11,
+twelve:12,thirteen:13,fourteen:14,fifteen:15,
+sixteen:16,seventeen:17,eighteen:18,nineteen:19,
+twenty:20,thirty:30
+};
 
-if(m){
-const months={jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
-return m[1].padStart(2,"0")+"/"+months[m[2].slice(0,3).toLowerCase()]+"/"+m[3];
+let total=0;
+s.toLowerCase().replace(/-/g," ").split(/\s+/).forEach(w=>{
+if(map[w])total+=map[w];
+});
+return total?String(2000+total):"";
 }
 
-m=text.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
-if(m)return m[1].padStart(2,"0")+"/"+m[2].padStart(2,"0")+"/"+m[3];
-
-/* জন্মসনদের ইংরেজি কথায় লেখা তারিখ */
-const words=text.toLowerCase();
+function parseBirthDateInWords(raw){
+const text=normalizeDigits(raw).toLowerCase();
 
 const dayWords={
 first:"01",second:"02",third:"03",fourth:"04",fifth:"05",
@@ -572,34 +570,108 @@ june:"06",july:"07",august:"08",september:"09",october:"10",
 november:"11",december:"12"
 };
 
+/* Date of Birth In Word অংশটি আগে খুঁজবে */
+const labelRegex=/date\s+of\s+birth\s+in\s+words?/i;
+const labelMatch=labelRegex.exec(text);
+
+let searchArea="";
+
+if(labelMatch){
+searchArea=text.slice(labelMatch.index+labelMatch[0].length);
+
+/* পরবর্তী অন্য তারিখের লেবেল এলে সেখানেই থামবে */
+const stopRegex=/date\s+of\s+(?:registration|insurance|issuance|issue|registration)|date\s+of\s+birth(?!\s+in\s+words?)/i;
+const stop=stopRegex.exec(searchArea);
+
+if(stop)searchArea=searchArea.slice(0,stop.index);
+}else{
+/* OCR-এ লেবেল না এলেও সম্পূর্ণ লেখায় শব্দের তারিখ খুঁজবে */
+searchArea=text;
+}
+
+const normalized=searchArea
+.replace(/-/g," ")
+.replace(/[^a-z0-9\s]/g," ")
+.replace(/\s+/g," ")
+.trim();
+
 for(const [day,d] of Object.entries(dayWords)){
 for(const [month,mo] of Object.entries(monthWords)){
-const re=new RegExp("\\b"+day+"\\s+of\\s+"+month+"\\b");
-if(re.test(words)){
-const yearMatch=words.match(/two thousand\s+(\w+(?:\s+\w+)?)/);
+const dateRegex=new RegExp("\\b"+day+"\\s+of\\s+"+month+"\\b","i");
+const match=dateRegex.exec(normalized);
+
+if(match){
+const afterDate=normalized.slice(match.index+match[0].length);
+
+/* তারিখের পরের অংশ থেকেই বছর নেবে */
+const yearMatch=afterDate.match(/\btwo\s+thousand\s+([a-z]+(?:\s+[a-z]+)?)\b/i);
+
 if(yearMatch){
 const year=wordsToNumber(yearMatch[1]);
 if(year)return d+"/"+mo+"/"+year;
 }
+
+/* OCR যদি শব্দে বছর না পড়ে, একই অংশে চার অঙ্কের বছর খুঁজবে */
+const numericYear=afterDate.match(/\b(19\d{2}|20\d{2})\b/);
+if(numericYear)return d+"/"+mo+"/"+numericYear[1];
 }
 }
 }
+
 return "";
 }
 
-function wordsToNumber(s){
-const map={
-one:1,two:2,three:3,four:4,five:5,six:6,
-seven:7,eight:8,nine:9,ten:10,eleven:11,
-twelve:12,thirteen:13,fourteen:14,fifteen:15,
-sixteen:16,seventeen:17,eighteen:18,nineteen:19,
-twenty:20,thirty:30
-};
-let total=0;
-s.split(/\s+/).forEach(w=>{
-if(map[w])total+=map[w];
-});
-return total?String(2000+total):"";
+/* শুধু Date of Birth লেবেলের কাছের সংখ্যার তারিখ নেবে */
+function findNumericDOBNearLabel(raw){
+const text=normalizeDigits(raw);
+const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+
+for(let i=0;i<lines.length;i++){
+if(/date\s+of\s+birth/i.test(lines[i]) && !/date\s+of\s+birth\s+in\s+words?/i.test(lines[i])){
+
+const area=lines.slice(i,Math.min(i+4,lines.length)).join(" ");
+
+const match=area.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
+if(match){
+const day=Number(match[1]);
+const month=Number(match[2]);
+const year=Number(match[3]);
+
+if(day>=1&&day<=31&&month>=1&&month<=12&&year>=1900&&year<=2100){
+return String(day).padStart(2,"0")+"/"+String(month).padStart(2,"0")+"/"+year;
+}
+}
+}
+}
+
+return "";
+}
+
+/* NID-এর পুরোনো DOB শনাক্তকরণ অপরিবর্তিত */
+function findDOB(raw){
+const text=normalizeDigits(raw);
+
+/* জন্মসনদের ক্ষেত্রে শব্দে লেখা DOB-কে অগ্রাধিকার */
+if(currentMode==="birth"){
+const wordDOB=parseBirthDateInWords(text);
+if(wordDOB)return wordDOB;
+
+/* শব্দের DOB না পেলে Date of Birth লেবেলের পাশের তারিখ */
+return findNumericDOBNearLabel(text);
+}
+
+/* NID-এর আগের নিয়ম */
+let m=text.match(/\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{4})\b/i);
+
+if(m){
+const months={jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
+return m[1].padStart(2,"0")+"/"+months[m[2].slice(0,3).toLowerCase()]+"/"+m[3];
+}
+
+m=text.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
+if(m)return m[1].padStart(2,"0")+"/"+m[2].padStart(2,"0")+"/"+m[3];
+
+return "";
 }
 
 /* NID নম্বর */
@@ -628,7 +700,6 @@ if([10,13,17].includes(value.length))candidates.push(value);
 }
 }
 
-/* নম্বর একাধিক লাইনে ভেঙে গেলে */
 for(let i=0;i<lines.length;i++){
 const area=lines.slice(i,i+2)
 .filter(x=>!(/date of birth|জন্ম তারিখ|date of registration|issuance/i.test(x)))
